@@ -1,0 +1,2726 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vergi Bələdçisi · AZ Vergi Platforması</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d14;
+  --bg-elev:#0f131e;
+  --panel:#141926;
+  --panel-2:#1a2030;
+  --panel-3:#222a3d;
+  --line:#262d40;
+  --line-soft:#1d2334;
+  --ink:#e9edf5;
+  --ink-mid:#aab3c8;
+  --ink-dim:#6b7591;
+  --gold:#d4a657;
+  --gold-bright:#f5c876;
+  --gold-soft:rgba(212,166,87,.12);
+  --teal:#52b3a8;
+  --rose:#e07a83;
+  --violet:#9586e5;
+  --green:#6dbf7d;
+  --red:#e25c5c;
+  --display:"Instrument Serif",Georgia,serif;
+  --body:"Inter","Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",monospace;
+  --rad:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(255,255,255,.018) .5px,transparent .6px);background-size:6px 6px;pointer-events:none;z-index:0}
+
+/* ============ LAYOUT ============ */
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;position:relative;z-index:1}
+@media(max-width:880px){.app{grid-template-columns:1fr}.sidebar{position:fixed;left:-100%;top:0;bottom:0;width:280px;z-index:50;transition:left .25s ease}.sidebar.open{left:0}.mobile-bar{display:flex!important}}
+.mobile-bar{display:none;position:fixed;top:0;left:0;right:0;height:56px;background:var(--bg-elev);border-bottom:1px solid var(--line);align-items:center;padding:0 16px;gap:12px;z-index:40}
+.mobile-bar button{background:none;border:1px solid var(--line);color:var(--ink);padding:7px 11px;border-radius:8px;cursor:pointer;font-family:var(--body)}
+.mobile-bar .logo{font-family:var(--display);font-size:20px;color:var(--gold);font-style:italic}
+
+/* ============ SIDEBAR ============ */
+.sidebar{background:linear-gradient(180deg,var(--bg-elev),var(--bg));border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px;border-bottom:1px solid var(--line-soft);margin-bottom:18px}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:var(--bg);font-family:var(--display);font-weight:700;font-size:21px;font-style:italic;display:grid;place-items:center;letter-spacing:-1px;box-shadow:0 8px 22px -8px var(--gold)}
+.brand .name{font-family:var(--display);font-size:22px;font-style:italic;letter-spacing:-.01em;line-height:1}
+.brand .sub{font-size:10px;color:var(--ink-dim);letter-spacing:.18em;text-transform:uppercase;margin-top:3px}
+
+.nav-section{margin-bottom:22px}
+.nav-title{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;padding:0 10px;margin-bottom:6px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;cursor:pointer;color:var(--ink-mid);font-size:13.5px;font-weight:500;transition:.15s;border:1px solid transparent;margin-bottom:2px}
+.nav-item:hover{background:var(--panel);color:var(--ink)}
+.nav-item.active{background:linear-gradient(135deg,rgba(212,166,87,.14),rgba(212,166,87,.04));color:var(--gold-bright);border-color:rgba(212,166,87,.3)}
+.nav-item .ico{width:18px;height:18px;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700;opacity:.7}
+.nav-item.active .ico{opacity:1}
+.nav-item .badge{margin-left:auto;font-size:9px;background:var(--gold-soft);color:var(--gold);padding:2px 6px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+.sidebar-foot{margin-top:auto;padding:14px 10px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--ink-dim);line-height:1.6}
+.sidebar-foot a{color:var(--gold);text-decoration:none}
+
+/* ============ MAIN ============ */
+.main{padding:32px 38px 80px;overflow-x:hidden}
+@media(max-width:880px){.main{padding:80px 18px 60px}}
+.crumbs{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--ink-dim);letter-spacing:.04em;margin-bottom:6px}
+.crumbs .sep{opacity:.5}
+.crumbs .cur{color:var(--gold)}
+
+h1.module-title{font-family:var(--display);font-weight:400;font-size:clamp(32px,5vw,46px);margin:6px 0 8px;letter-spacing:-.015em;line-height:1.05;font-style:italic}
+.module-lede{color:var(--ink-mid);max-width:62ch;font-size:15px;line-height:1.6}
+
+/* page sections */
+.page{display:none;animation:fadeIn .25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ============ HOME ============ */
+.hero{background:radial-gradient(140% 80% at 0% 0%,rgba(212,166,87,.13),transparent 50%),linear-gradient(180deg,var(--panel),var(--bg-elev));border:1px solid var(--line);border-radius:24px;padding:46px 44px;position:relative;overflow:hidden;margin-bottom:34px}
+.hero::before{content:"";position:absolute;top:-50%;right:-10%;width:60%;height:200%;background:radial-gradient(circle,rgba(212,166,87,.08),transparent 60%);pointer-events:none}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;background:var(--gold-soft);padding:6px 14px;border-radius:30px;border:1px solid rgba(212,166,87,.25)}
+.hero .tag .dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:clamp(34px,6vw,56px);margin:18px 0 14px;line-height:1.02;letter-spacing:-.02em;position:relative}
+.hero h2 em{color:var(--gold-bright);font-style:italic}
+.hero p{color:var(--ink-mid);max-width:60ch;font-size:16.5px;line-height:1.65;position:relative}
+
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:30px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:18px 20px;position:relative;overflow:hidden}
+.stat .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;margin-bottom:6px}
+.stat .val{font-family:var(--display);font-style:italic;font-size:32px;color:var(--gold-bright);line-height:1}
+.stat .val .u{font-size:.5em;color:var(--ink-dim);margin-left:4px;font-style:normal;font-family:var(--body)}
+.stat .desc{font-size:12px;color:var(--ink-dim);margin-top:6px}
+
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.module-card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:18px;padding:24px 22px;cursor:pointer;transition:.25s;text-align:left;color:var(--ink);font-family:var(--body);position:relative;overflow:hidden}
+.module-card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 24px 50px -28px rgba(212,166,87,.4)}
+.module-card .icon-box{width:44px;height:44px;border-radius:11px;background:var(--gold-soft);border:1px solid rgba(212,166,87,.25);display:grid;place-items:center;font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold);margin-bottom:14px}
+.module-card h3{font-family:var(--display);font-style:italic;font-weight:400;font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+.module-card p{color:var(--ink-mid);font-size:13.5px;margin:0 0 12px;line-height:1.55}
+.module-card .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);letter-spacing:.04em;padding-top:12px;border-top:1px solid var(--line-soft)}
+.module-card .meta b{color:var(--gold)}
+.module-card.soon{opacity:.55;cursor:not-allowed}
+.module-card.soon:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.module-card.soon::before{content:"TEZLİKLƏ";position:absolute;top:14px;right:14px;font-size:9px;letter-spacing:.16em;color:var(--ink-dim);background:var(--panel-3);padding:3px 9px;border-radius:20px;font-weight:700}
+
+/* ============ KALKULYATOR (existing salary block, polished) ============ */
+.calc-shell{display:grid;grid-template-columns:1fr;gap:24px}
+
+.regime-bar{display:flex;gap:8px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:30px;width:fit-content;margin-bottom:24px}
+.regime-btn{background:transparent;border:none;color:var(--ink-dim);font-family:var(--body);font-weight:500;font-size:13px;padding:9px 18px;border-radius:30px;cursor:pointer;transition:.2s}
+.regime-btn .lab{display:block;font-size:10px;letter-spacing:.06em;margin-top:1px;color:var(--ink-dim)}
+.regime-btn.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:var(--bg);box-shadow:0 6px 20px -8px var(--gold)}
+.regime-btn.active .lab{color:rgba(10,13,20,.7)}
+
+.input-block{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:var(--rad);padding:26px 28px}
+.input-block .top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+.field-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;margin-bottom:4px}
+.huge-val{font-family:var(--display);font-style:italic;font-weight:400;font-size:clamp(38px,7vw,60px);color:var(--gold-bright);letter-spacing:-.02em;line-height:.95}
+.huge-val .unit{font-size:.42em;color:var(--ink-dim);margin-left:6px;font-style:normal;font-family:var(--body);font-weight:500}
+.huge-val.right{text-align:right}
+.huge-val.muted{color:var(--rose);font-size:clamp(22px,4vw,30px)}
+
+/* RULER */
+.ruler{position:relative;height:48px;margin:20px 0 6px;border-radius:10px;overflow:hidden;background:var(--bg-elev);border:1px solid var(--line)}
+.ruler .seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.04em;color:rgba(255,255,255,.55);transition:background .3s,color .3s}
+.ruler .seg.active{color:var(--gold-bright);text-shadow:0 0 14px var(--gold)}
+.ruler .ticks{position:absolute;left:0;right:0;bottom:-1px;height:8px}
+.ruler .tick{position:absolute;bottom:0;width:1px;background:rgba(255,255,255,.3)}
+.ruler .tick.major{height:7px;background:var(--ink-dim)}
+.ruler .tick.minor{height:3px}
+.ruler .marker{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--gold-bright);box-shadow:0 0 16px var(--gold-bright);transition:left .15s ease;z-index:5}
+.ruler .marker::before{content:"";position:absolute;top:-5px;left:-6px;width:14px;height:14px;background:var(--gold-bright);border-radius:50%;box-shadow:0 0 22px var(--gold-bright)}
+.ruler-labs{display:flex;font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-top:5px;padding:0 2px;position:relative;height:14px}
+.ruler-labs span{position:absolute;transform:translateX(-50%)}
+
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;background:transparent;margin:18px 0 8px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(90deg,var(--line),var(--panel-3));border-radius:10px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(90deg,var(--line),var(--panel-3));border-radius:10px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;background:var(--gold-bright);border-radius:50%;margin-top:-8px;box-shadow:0 4px 12px rgba(212,166,87,.6),0 0 0 4px rgba(212,166,87,.18)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;background:var(--gold-bright);border-radius:50%;border:none;box-shadow:0 4px 12px rgba(212,166,87,.6),0 0 0 4px rgba(212,166,87,.18)}
+
+.input-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.num-input{background:var(--bg-elev);border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:14px;font-weight:600;padding:9px 14px;border-radius:9px;width:130px;outline:none;transition:.15s}
+.num-input:focus{border-color:var(--gold)}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.preset{background:transparent;border:1px solid var(--line);color:var(--ink-dim);font-size:12px;padding:7px 13px;border-radius:20px;cursor:pointer;transition:.15s;font-family:var(--mono);font-weight:500}
+.preset:hover{border-color:var(--gold);color:var(--gold-bright)}
+
+/* Breakdown */
+.breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;margin-top:24px}
+.cell{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px 14px;position:relative;overflow:hidden;transition:.2s}
+.cell:hover{border-color:var(--accent)}
+.cell::before{content:"";position:absolute;top:0;left:0;right:0;height:2.5px;background:var(--accent,#888)}
+.cell.gv{--accent:var(--rose)}
+.cell.sb{--accent:var(--violet)}
+.cell.is{--accent:var(--teal)}
+.cell.it{--accent:var(--green)}
+.cell .name{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.cell .name .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.cell .amt{font-family:var(--display);font-style:italic;font-weight:400;font-size:26px;color:var(--ink);line-height:1.05}
+.cell .amt .pct{font-size:.46em;color:var(--ink-dim);margin-left:6px;font-style:normal;font-family:var(--mono);font-weight:500}
+.cell .formula{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);margin-top:8px;line-height:1.5;word-break:break-word;background:var(--bg-elev);padding:6px 8px;border-radius:6px}
+
+.net{margin-top:18px;background:linear-gradient(135deg,rgba(109,191,125,.08),rgba(212,166,87,.05));border:1px solid rgba(109,191,125,.3);border-radius:var(--rad);padding:20px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.net .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);font-weight:600}
+.net .l .sub{display:block;color:var(--green);font-size:11px;letter-spacing:.04em;text-transform:none;font-family:var(--mono);margin-top:3px}
+.net .v{font-family:var(--display);font-style:italic;font-size:clamp(30px,5vw,42px);color:var(--green);letter-spacing:-.015em}
+
+/* ============ AZADOLMALAR ============ */
+.exempt-tool{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:var(--rad);padding:26px 28px;margin-bottom:24px}
+.tool-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:680px){.tool-row{grid-template-columns:1fr}}
+.tool-field{margin-bottom:14px}
+.tool-field label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;margin-bottom:6px}
+.tool-field input,.tool-field select{width:100%;background:var(--bg-elev);border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:14px;padding:11px 14px;border-radius:9px;outline:none;transition:.15s}
+.tool-field input:focus,.tool-field select:focus{border-color:var(--gold)}
+.tool-field input[type=checkbox]{width:auto;margin-right:8px}
+
+.check-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:6px 0 12px}
+.check{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--bg-elev);border:1px solid var(--line);border-radius:9px;cursor:pointer;transition:.15s}
+.check:hover{border-color:var(--gold-soft);background:var(--panel)}
+.check input{margin-top:3px;accent-color:var(--gold)}
+.check .t{font-size:13px;color:var(--ink);font-weight:500}
+.check .d{font-size:11.5px;color:var(--ink-dim);margin-top:2px;line-height:1.4}
+.check.checked{border-color:var(--gold);background:var(--gold-soft)}
+
+.result-box{background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--rad);padding:20px 22px;margin-top:18px}
+.result-box .rh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;border-bottom:1px dashed var(--line);padding-bottom:10px}
+.result-box .rh .t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600}
+.result-box .rh .v{font-family:var(--display);font-style:italic;font-size:24px;color:var(--gold-bright)}
+.result-line{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;border-bottom:1px dotted var(--line-soft)}
+.result-line:last-of-type{border:none}
+.result-line .k{color:var(--ink-mid)}
+.result-line .v{font-family:var(--mono);color:var(--ink);font-weight:500}
+.result-line.total{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);font-weight:700}
+.result-line.total .v{color:var(--green);font-size:16px}
+
+/* ============ DIGER GELIR (other income calc) ============ */
+/* sub-options inside income module */
+.sub-opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.sub-opt{background:transparent;border:1px solid var(--line);color:var(--ink-dim);font-size:12px;padding:7px 13px;border-radius:20px;cursor:pointer;transition:.15s;font-family:var(--body);font-weight:500}
+.sub-opt:hover{border-color:var(--gold);color:var(--ink)}
+.sub-opt.active{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-bright)}
+.warn-box{background:linear-gradient(135deg,rgba(224,92,92,.08),rgba(224,92,92,.02));border:1px solid rgba(224,92,92,.3);border-radius:9px;padding:12px 16px;margin-top:12px;font-size:13px;color:#f3c5c5;display:flex;align-items:flex-start;gap:10px}
+.warn-box::before{content:"!";font-family:var(--display);font-style:italic;font-weight:700;font-size:18px;color:var(--red);line-height:1;flex:none;margin-top:1px}
+.info-box{background:rgba(82,179,168,.07);border:1px solid rgba(82,179,168,.25);border-radius:9px;padding:12px 16px;margin-top:12px;font-size:12.5px;color:#c5e5e1;line-height:1.55}
+.info-box b{color:var(--teal)}
+
+.income-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:20px}
+.itype{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;cursor:pointer;transition:.2s;text-align:left;color:var(--ink);font-family:var(--body)}
+.itype:hover{border-color:var(--gold);transform:translateY(-2px)}
+.itype.active{background:linear-gradient(135deg,rgba(212,166,87,.15),rgba(212,166,87,.03));border-color:var(--gold);color:var(--gold-bright)}
+.itype .r{font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold)}
+.itype.active .r{color:var(--gold-bright)}
+.itype .l{font-size:12.5px;font-weight:600;margin-top:2px}
+.itype .d{font-size:10.5px;color:var(--ink-dim);margin-top:3px}
+
+/* ============ SECTION HEADERS ============ */
+.sect{margin-top:42px}
+.sect h2{font-family:var(--display);font-style:italic;font-weight:400;font-size:30px;margin:0 0 6px;letter-spacing:-.015em}
+.sect h2 .num{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:.5em;margin-right:10px;font-weight:500;letter-spacing:.04em;vertical-align:middle}
+.sect .sub{color:var(--ink-mid);font-size:14px;margin:0 0 18px;max-width:60ch}
+
+/* ============ TRICKY ============ */
+.tricky{margin-top:22px;background:linear-gradient(135deg,rgba(224,122,131,.06),rgba(149,134,229,.04));border:1px solid rgba(224,122,131,.25);border-radius:var(--rad);padding:20px 24px}
+.tricky h3{font-family:var(--display);font-style:italic;font-weight:400;font-size:22px;color:var(--rose);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.tricky h3::before{content:"⚠";font-style:normal}
+.tricky ul{margin:0;padding-left:18px}
+.tricky li{margin:.55em 0;font-size:13.5px;color:#d0d5e0;line-height:1.6}
+.tricky li b{color:var(--gold-bright);font-weight:600}
+
+/* Tipik situasiyalar mini-bölməsi (modullarda) */
+.typical-sit{margin-top:32px;padding:22px 24px;background:linear-gradient(135deg,rgba(180,140,220,.05),rgba(212,166,87,.03));border:1px solid var(--line);border-radius:11px}
+.typical-sit-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.typical-sit-title{font-family:var(--display);font-style:italic;font-size:20px;color:var(--gold-bright);font-weight:400}
+.typical-sit-all{font-size:12px;color:var(--ink-mid);background:var(--bg-elev);border:1px solid var(--line);padding:6px 12px;border-radius:20px;cursor:pointer;text-decoration:none;font-family:inherit;transition:.15s}
+.typical-sit-all:hover{border-color:var(--gold);color:var(--gold-bright)}
+.typical-sit-row{display:grid;grid-template-columns:1fr;gap:10px}
+.typical-sit-item{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:7px;padding:12px 14px}
+.typical-sit-item .q{font-size:13px;color:var(--ink-bright);font-weight:500;margin-bottom:6px;line-height:1.4}
+.typical-sit-item .a{font-size:12.5px;color:var(--ink-mid);line-height:1.6}
+.typical-sit-item .a b{color:var(--gold)}
+
+/* Situasiya Kartoteca */
+.sit-filter{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}
+.sit-filter button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink-mid);padding:8px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s}
+.sit-filter button:hover{border-color:var(--gold-soft);color:var(--ink-bright)}
+.sit-filter button.active{background:rgba(212,166,87,.12);border-color:var(--gold);color:var(--gold-bright)}
+.sit-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.sit-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:18px 20px;transition:all .15s;cursor:pointer}
+.sit-card:hover{border-color:var(--gold-soft)}
+.sit-card.open{border-color:var(--gold);background:linear-gradient(135deg,rgba(212,166,87,.04),var(--panel))}
+.sit-cat{display:inline-block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:3px 9px;border-radius:4px;margin-bottom:8px}
+.sit-cat.subj{background:rgba(109,191,125,.12);color:var(--green);border:1px solid rgba(109,191,125,.3)}
+.sit-cat.work{background:rgba(212,166,87,.12);color:var(--gold);border:1px solid rgba(212,166,87,.3)}
+.sit-cat.ent{background:rgba(180,140,220,.12);color:#b48cdc;border:1px solid rgba(180,140,220,.3)}
+.sit-cat.pass{background:rgba(120,170,220,.12);color:#78aadc;border:1px solid rgba(120,170,220,.3)}
+.sit-cat.prop{background:rgba(220,120,140,.12);color:#dc788c;border:1px solid rgba(220,120,140,.3)}
+.sit-cat.olymp{background:rgba(220,170,120,.12);color:#dcaa78;border:1px solid rgba(220,170,120,.3)}
+.sit-title{font-family:var(--display);font-style:italic;font-size:20px;color:var(--ink-bright);margin-bottom:4px;line-height:1.3}
+.sit-subtitle{font-size:13px;color:var(--ink-mid);margin-bottom:10px}
+.sit-body{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.sit-card.open .sit-body{display:block}
+.sit-section{margin-bottom:14px}
+.sit-section h4{font-family:var(--display);font-style:italic;font-size:15px;color:var(--gold);margin:0 0 6px;font-weight:400}
+.sit-section p{font-size:13.5px;color:var(--ink-mid);line-height:1.65;margin:0 0 6px}
+.sit-section ul{font-size:13px;color:var(--ink-mid);line-height:1.65;margin:0;padding-left:18px}
+.sit-articles{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sit-art{font-family:var(--mono);font-size:11px;background:var(--bg-elev);border:1px solid var(--line);color:var(--gold-bright);padding:3px 8px;border-radius:4px}
+.sit-link{display:inline-flex;align-items:center;gap:6px;background:var(--bg-elev);border:1px solid var(--line);color:var(--ink-mid);font-size:12px;padding:6px 12px;border-radius:6px;cursor:pointer;margin-right:6px;margin-top:4px;text-decoration:none;font-family:inherit}
+.sit-link:hover{border-color:var(--gold-soft);color:var(--gold-bright)}
+.sit-trap{background:rgba(220,120,120,.06);border:1px solid rgba(220,120,120,.25);border-left:3px solid #dc7878;padding:10px 12px;border-radius:5px;margin-top:8px;font-size:12.5px;color:var(--ink-mid)}
+.sit-trap b{color:#dc7878}
+
+/* Coming-soon page */
+.cs{text-align:center;padding:80px 20px;background:var(--panel);border:1px dashed var(--line);border-radius:var(--rad)}
+.cs h3{font-family:var(--display);font-style:italic;font-weight:400;font-size:32px;color:var(--gold);margin:10px 0}
+.cs p{color:var(--ink-dim);max-width:50ch;margin:0 auto}
+.cs .icon{font-size:48px;color:var(--gold-soft)}
+
+footer.foot{margin-top:60px;text-align:center;font-size:11.5px;color:var(--ink-dim);font-style:italic;padding-top:24px;border-top:1px solid var(--line-soft)}
+footer.foot a{color:var(--gold);text-decoration:none}
+</style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <button id="menuBtn">☰</button>
+  <span class="logo">Vergi Bələdçisi</span>
+</div>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="mark">V</div>
+      <div>
+        <div class="name">Vergi Bələdçisi</div>
+        <div class="sub">AZ · 2026</div>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Ümumi</div>
+      <div class="nav-item active" data-page="home"><span class="ico">⌂</span>Ana səhifə</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Fiziki şəxs</div>
+      <div class="nav-item" data-page="maas"><span class="ico">$</span>Maaş kalkulyatoru</div>
+      <div class="nav-item" data-page="azad"><span class="ico">⊘</span>Azadolmalar (m.102)</div>
+      <div class="nav-item" data-page="diger"><span class="ico">∑</span>Digər gəlir növləri</div>
+      <div class="nav-item" data-page="ferdi"><span class="ico">F</span>Fərdi sahibkar</div>
+      <div class="nav-item" data-page="emlak-satis"><span class="ico">⌖</span>Daşınmaz əmlak satışı</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Hüquqi şəxs</div>
+      <div class="nav-item" data-page="menfeet"><span class="ico">▣</span>Mənfəət vergisi <span class="badge">soon</span></div>
+      <div class="nav-item" data-page="xerc"><span class="ico">−</span>Çıxılan xərclər <span class="badge">soon</span></div>
+      <div class="nav-item" data-page="amort"><span class="ico">↘</span>Amortizasiya <span class="badge">soon</span></div>
+      <div class="nav-item" data-page="edv"><span class="ico">%</span>ƏDV <span class="badge">soon</span></div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Mülkiyyət</div>
+      <div class="nav-item" data-page="emlak"><span class="ico">⌂</span>Əmlak vergisi <span class="badge">soon</span></div>
+      <div class="nav-item" data-page="torpaq"><span class="ico">▢</span>Torpaq vergisi <span class="badge">soon</span></div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Situasiyalar</div>
+      <div class="nav-item" data-page="situasiya"><span class="ico">⚐</span>Situasiya Kartoteca</div>
+      <div class="nav-item" data-page="kazus"><span class="ico">!</span>Kazus mühərriki <span class="badge">soon</span></div>
+    </div>
+
+    <div class="sidebar-foot">
+      Mənbə: <a href="https://www.taxes.gov.az" target="_blank">taxes.gov.az</a><br>
+      Bu məsləhət deyil — istinad alətidir.
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- ============ HOME PAGE ============ -->
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <span class="tag"><span class="dot"></span>2026 cari rejim · canlı</span>
+        <h2>Vergini <em>özün</em> hesabla.<br>Mübahisədə <em>düz</em> tərəfdə dayan.</h2>
+        <p>Azərbaycan Vergi Məcəlləsinin bütün modulu bir yerdə — maaş, icarə, mənfəət, ƏDV, əmlak. Məlumatı gir, addım-addım həlli al. Olimpiada kazusu da, vətəndaş sualı da eyni platformada.</p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat"><div class="lab">Cari il</div><div class="val">2026<span class="u"></span></div><div class="desc">yeni gəlir vergi rejimi</div></div>
+        <div class="stat"><div class="lab">Min. maaş</div><div class="val"><span id="statMinWage">400</span><span class="u">AZN</span></div><div class="desc">aylıq qanuni alt həd</div></div>
+        <div class="stat"><div class="lab">Pillələr</div><div class="val">3<span class="u"></span></div><div class="desc">gəlir vergisi səviyyəsi</div></div>
+        <div class="stat"><div class="lab">Modul</div><div class="val">5<span class="u">/12</span></div><div class="desc">hazırdır</div></div>
+      </div>
+
+      <div class="sect" style="margin-top:30px">
+        <h2><span class="num">01</span>Modullar</h2>
+        <p class="sub">Hər modul ayrıca açılır, məlumat girirsən, hesablamanı və hüquqi əsasını alırsan.</p>
+        <div class="module-grid">
+          <button class="module-card" data-go="maas">
+            <div class="icon-box">$</div>
+            <h3>Maaş kalkulyatoru</h3>
+            <p>Aylıq əməkhaqqından dörd cür tutulma. Rejim A və B. 2026 yeni dərəcələr.</p>
+            <div class="meta"><span>Fiziki şəxs</span><b>HAZIR</b></div>
+          </button>
+          <button class="module-card" data-go="azad">
+            <div class="icon-box">⊘</div>
+            <h3>Azadolmalar</h3>
+            <p>Maddə 102 — ezamiyyə, hədiyyə, miras, təhsil, şəhid statusu və 14 başqa azadolma.</p>
+            <div class="meta"><span>Fiziki şəxs</span><b>HAZIR</b></div>
+          </button>
+          <button class="module-card" data-go="diger">
+            <div class="icon-box">∑</div>
+            <h3>Digər gəlir növləri</h3>
+            <p>İcarə · dividend · royalti · faiz · əmlak satışı · sahibkarlıq. Ödəmə mənbəyi qaydası.</p>
+            <div class="meta"><span>Fiziki şəxs</span><b>HAZIR</b></div>
+          </button>
+          <button class="module-card" data-go="ferdi">
+            <div class="icon-box">F</div>
+            <h3>Fərdi sahibkar</h3>
+            <p>Üç rejim: 20% mənfəət · 2% sadələşdirilmiş · 75% azadolmalı mikro. Hansını seçim?</p>
+            <div class="meta"><span>Fiziki şəxs</span><b>HAZIR</b></div>
+          </button>
+          <button class="module-card" data-go="emlak-satis">
+            <div class="icon-box">⌖</div>
+            <h3>Daşınmaz əmlak satışı</h3>
+            <p>Notarius tutur, m² × 15 × zona əmsalı. 5 il qaydası, ailə daxili istisnalar.</p>
+            <div class="meta"><span>Fiziki şəxs</span><b>HAZIR</b></div>
+          </button>
+          <div class="module-card soon"><div class="icon-box">▣</div><h3>Mənfəət vergisi</h3><p>Hüquqi şəxsin 20% mənfəət vergisi, qeyri-rezident rejimi.</p><div class="meta"><span>Hüquqi şəxs</span><b>—</b></div></div>
+          <div class="module-card soon"><div class="icon-box">↘</div><h3>Amortizasiya</h3><p>Xətti və azalan qalıq metodu. 2026 dəyişikliklərini nəzərə alır.</p><div class="meta"><span>Hüquqi şəxs</span><b>—</b></div></div>
+          <div class="module-card soon"><div class="icon-box">%</div><h3>ƏDV</h3><p>18% standart, sıfır, azadolma. 200 000 AZN həddi.</p><div class="meta"><span>Universal</span><b>—</b></div></div>
+          <div class="module-card soon"><div class="icon-box">⌂</div><h3>Əmlak vergisi</h3><p>Fiziki şəxs (bələdiyyə) və hüquqi şəxs (1%) ayrı.</p><div class="meta"><span>Mülkiyyət</span><b>—</b></div></div>
+          <div class="module-card soon"><div class="icon-box">!</div><h3>Kazus mühərriki</h3><p>Çətin situasiya → avtomatik modul seçimi → addım-addım həll.</p><div class="meta"><span>Olimpiada</span><b>—</b></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MAAŞ KALKULYATORU ============ -->
+    <section class="page" id="page-maas">
+      <div class="crumbs"><span>Fiziki şəxs</span><span class="sep">/</span><span class="cur">Maaş kalkulyatoru</span></div>
+      <h1 class="module-title">Maaşdan tutulmalar</h1>
+      <p class="module-lede">Aylıq gross maaşı gir, sektor rejimini seç. Dörd cür tutulma canlı hesablanır: gəlir vergisi, DSMF, işsizlik, İTS.</p>
+
+      <div class="regime-bar" style="margin-top:24px">
+        <button class="regime-btn active" data-r="A">Rejim A<span class="lab">özəl · qeyri-neft</span></button>
+        <button class="regime-btn" data-r="B">Rejim B<span class="lab">dövlət · neft-qaz</span></button>
+      </div>
+
+      <div class="input-block">
+        <div class="top">
+          <div>
+            <div class="field-label">Aylıq Gross maaş</div>
+            <div class="huge-val"><span id="grossVal">2000</span><span class="unit">AZN</span></div>
+          </div>
+          <div>
+            <div class="field-label" style="text-align:right">Effektiv vergi yükü</div>
+            <div class="huge-val muted right"><span id="effRate">0</span><span class="unit">%</span></div>
+          </div>
+        </div>
+
+        <div class="ruler" id="ruler">
+          <div class="marker" id="marker" style="left:16.6%"></div>
+        </div>
+        <div class="ruler-labs" id="rulerLabs"></div>
+
+        <input type="range" id="slider" min="345" max="12000" step="50" value="2000">
+
+        <div class="input-row">
+          <input type="number" id="numInput" class="num-input" value="2000" min="0" step="50">
+          <span style="color:var(--ink-dim);font-size:12px">AZN</span>
+          <div class="presets" style="margin-left:auto">
+            <button class="preset" data-v="345">Min</button>
+            <button class="preset" data-v="1500">1500</button>
+            <button class="preset" data-v="2500">2500</button>
+            <button class="preset" data-v="5000">5000</button>
+            <button class="preset" data-v="8000">8000</button>
+            <button class="preset" data-v="12000">12k</button>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div class="cell gv"><div class="name"><span class="dot"></span>Gəlir vergisi</div><div class="amt"><span id="gvAmt">0</span><span class="pct" id="gvPct"></span></div><div class="formula" id="gvForm"></div></div>
+          <div class="cell sb"><div class="name"><span class="dot"></span>DSMF (sosial)</div><div class="amt"><span id="sbAmt">0</span><span class="pct" id="sbPct"></span></div><div class="formula" id="sbForm"></div></div>
+          <div class="cell is"><div class="name"><span class="dot"></span>İşsizlik</div><div class="amt"><span id="isAmt">0</span><span class="pct" id="isPct"></span></div><div class="formula" id="isForm"></div></div>
+          <div class="cell it"><div class="name"><span class="dot"></span>Tibbi (İTS)</div><div class="amt"><span id="itAmt">0</span><span class="pct" id="itPct"></span></div><div class="formula" id="itForm"></div></div>
+        </div>
+
+        <div class="net">
+          <div class="l">Əlinə keçən net<span class="sub">cəmi tutulma: <span id="totalCut">0</span> AZN</span></div>
+          <div class="v"><span id="netVal">0</span> AZN</div>
+        </div>
+      </div>
+
+      <div class="tricky">
+        <h3>Tricki məqamlar</h3>
+        <ul>
+          <li><b>200 AZN azadolması yalnız 2 500-ə qədər.</b> 2 500-i bir qəpik keçəndə güzəşt yox olur, "75 + 10%" formulu işləyir.</li>
+          <li><b>Sektor testi peşədən deyil, işəgötürəndən asılıdır.</b> SOCAR-da işləyən IT-çi Rejim B-də (yüksək yük), özəl şirkətdə eyni adam Rejim A-da (aşağı yük).</li>
+          <li><b>Hədlər aylıqdır, illik yox.</b> Bir ay 9 000 alan yuxarı pilləyə düşür — illik orta hesabla "aşağıdayam" arqumenti işləmir.</li>
+          <li><b>İki iş yerində hər işəgötürən öz hissəsini ayrıca tutur</b> — illik cəmləmə avtomatik baş vermir, illik bəyannamə tələb oluna bilər.</li>
+          <li><b>DSMF və İTS sınma nöqtələri fərqlidir:</b> DSMF-də 200 AZN, İTS-də 2 500 AZN, gəlir vergisində 2 500 və 8 000.</li>
+        </ul>
+      </div>
+
+      <div class="typical-sit">
+        <div class="typical-sit-head">
+          <div class="typical-sit-title">Tipik situasiyalar</div>
+          <a class="typical-sit-all" data-page="situasiya">Hamısını gör →</a>
+        </div>
+        <div class="typical-sit-row">
+          <div class="typical-sit-item">
+            <div class="q">Dayı əsas iş yerində 1 800 AZN, başqa şirkətdə də 600 AZN əlavə işləyir. İkinci yerdə güzəşt varmı?</div>
+            <div class="a"><b>Yox.</b> m.102.1.6, m.102.2/3/4 yalnız <b>əsas iş yerində</b> tətbiq olunur (əmək kitabçası olan). İkinci yerdə tam dərəcə tutulur. → Situasiya 5</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">SOCAR-da işləyən IT mütəxəssis 4 000 AZN alır. Vergi 14% (Rejim B), niyə özəl şirkətdə işləsəydi 10% olardı?</div>
+            <div class="a"><b>Sektor testi peşədən deyil — işəgötürəndən asılıdır.</b> SOCAR dövlət/neft-qaz sektoru → Rejim B (25% pillə). Eyni adam özəl şirkətdə → Rejim A (3/10/14% pillələri).</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">11 ay 2 000 AZN maaş, dekabrda 5 000 AZN bonus. Aylıq 200 AZN güzəşti bu ay tətbiq olunur?</div>
+            <div class="a"><b>Bonus ayında güzəşt YOXDUR.</b> Aylıq 5 000 → 2 500-i keçir. Lakin əvvəlki 11 ayda güzəşt işləyir. İllik 2 400 AZN azadolması üçün illik 30 000-ə baxılır.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AZADOLMALAR (m.102) — yenidən qurulmuş ============ -->
+    <section class="page" id="page-azad">
+      <div class="crumbs"><span>Fiziki şəxs</span><span class="sep">/</span><span class="cur">Azadolmalar — Maddə 102</span></div>
+      <h1 class="module-title">Gəlir vergisindən azadolmalar</h1>
+      <p class="module-lede">Maddə 102 — fiziki şəxsin gəliri tam və ya qismən vergidən azad ola bilən hallar. Hər azadolma <b>öz gəlir növbəsinə</b> baxır, hər kateqoriyanın öz tavanı və öz qaydası var. <b>m.102.7</b>-yə görə status-əsaslı güzəştlər toplanmır, ən böyüyü tətbiq olunur.</p>
+
+      <div class="info-box" style="margin-top:18px">
+        <b>Bu modul necə işləyir?</b> Sən gəlirlərini ayrı-ayrı növlər üzrə yazırsan (maaş, hədiyyə, müalicə yardımı, miras və s.). Status seçirsən (şəhid ailəsi, veteran, məcburi köçkün və s.). Sistem hər azadolmanı öz tavanı ilə hesablayır, m.102.7 qaydasını tətbiq edir, sənə vergi tutulan illik gəliri verir.
+      </div>
+
+      <!-- A: GƏLİR PAKETI -->
+      <div class="exempt-tool" style="margin-top:18px">
+        <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin-bottom:14px">A · Gəlir paketi</div>
+
+        <div style="background:rgba(212,166,87,.06);border:1px solid rgba(212,166,87,.25);border-radius:9px;padding:14px 16px;margin-bottom:16px;font-size:12.5px;color:var(--ink-mid);line-height:1.6">
+          <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px">Niyə iki ayrı sahə var?</div>
+          <p style="margin:0 0 8px">Vergi Məcəlləsinin <b>m.102.1.6</b> maddəsində <b>iki ayrı şərt</b> var:</p>
+          <ul style="margin:0 0 8px 18px;padding:0">
+            <li style="margin-bottom:4px"><b>Aylıq</b> 200 AZN güzəşt → <b>aylıq gəlir ≤2 500</b> olduqda işləyir</li>
+            <li><b>İllik</b> 2 400 AZN güzəşt → <b>illik gəlir ≤30 000</b> olduqda işləyir</li>
+          </ul>
+          <p style="margin:0">İki rəqəm <b>fərqli ola bilər</b> — məs. dayı 11 ay 2 000 AZN, 1 ay 5 000 AZN bonus aldı. Aylıq orta 2 250, ancaq <b>aylıq ən yüksək 5 000-i keçir</b> → həmin ay güzəşt olmur. İllik 27 000 → illik güzəşt var.</p>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Aylıq əsas maaş (gross) <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(vergi tutulmadan əvvəl, ə.h. olduğu kimi)</span></label>
+            <input type="number" id="ax_monthly" value="1500" step="50">
+            <div style="font-size:11px;color:var(--ink-dim);margin-top:4px;line-height:1.5">
+              Sənin müqavilədəki <b>vəzifə maaşı + daimi əlavələr</b>. Aylıq bonus/mükafat varsa, onları da bura əlavə et. Yalnız <b>əsas iş yerin</b> nəzərə alınır.
+            </div>
+          </div>
+          <div class="tool-field">
+            <label>İllik muzdlu iş gəliri (cəmi) <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(12 ayın hər şeyi)</span></label>
+            <input type="number" id="ax_salary" value="18000" step="500">
+            <div style="font-size:11px;color:var(--ink-dim);margin-top:4px;line-height:1.5">
+              Bir il ərzində <b>iş yerindən aldığın hər şey</b>: maaşlar + mükafatlar + bonuslar + əlavələr + natura ödənişləri (məs. ödənişsiz nahar, şirkət maşını) + əgər borcun bağışlanıbsa o məbləğ də (m.98.2.4).
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin:8px 0 16px;font-size:11.5px;color:var(--ink-dim);line-height:1.55">
+          <b style="color:var(--gold)">Diqqət — muzdlu iş gəlirinin "DAXİLİ" və "XARİCİ" tərkibi:</b><br>
+          <b>Daxildir</b> (vergiyə cəlb olunur): vəzifə maaşı, mükafat, bonus, natura ödəniş, borcun bağışlanması, faktiki sığorta haqqı (3 ildən az).<br>
+          <b>Daxil deyil</b> (vergisiz, bu sahələrə yazma): işəgötürəndən hədiyyə (ayrı sahə var), təhsil/müalicə yardımı (ayrı sahə), birdəfəlik müavinət (ayrı sahə), ezamiyyə norma daxilində (ayrı sahə), miras (ayrı sahə).
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Hədiyyə (işəgötürəndən, illik)</label>
+            <input type="number" id="ax_gift" value="0" step="100">
+          </div>
+          <div class="tool-field">
+            <label>Təhsil maddi yardımı (sənədli)</label>
+            <input type="number" id="ax_edu" value="0" step="100">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Birdəfəlik müavinət</label>
+            <input type="number" id="ax_onetime" value="0" step="100">
+          </div>
+          <div class="tool-field">
+            <label>Müalicə (daxildə) yardımı</label>
+            <input type="number" id="ax_medlocal" value="0" step="100">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Müalicə (xaricdə) yardımı</label>
+            <input type="number" id="ax_medabroad" value="0" step="100">
+          </div>
+          <div class="tool-field">
+            <label>Miras (ümumi şəxsdən)</label>
+            <input type="number" id="ax_inherit" value="0" step="500">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Ailə üzvündən hədiyyə/yardım/miras</label>
+            <input type="number" id="ax_family" value="0" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Ezamiyyə (norma daxilində)</label>
+            <input type="number" id="ax_travel" value="0" step="100">
+          </div>
+        </div>
+
+        <!-- B: STATUS -->
+        <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:24px 0 14px">B · Status əsaslı güzəştlər</div>
+
+        <div style="background:var(--bg-elev);border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin-bottom:12px;font-size:12.5px;color:var(--ink-mid)">
+          <b style="color:var(--gold)">İki məntiq:</b> m.102.1-1 (şəhid statusu 800) və m.102.5 (himayə 50) <b>toplama</b> qaydasındadır. m.102.2 (400), m.102.3 (200), m.102.4 (100) <b>arasında yalnız ən böyüyü</b> seçilir (m.102.7). Mətndəki rəsmi siyahı taxes.gov.az broşürundən götürülmüşdür.
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:8px 0 6px">Şəhid statusu (m.102.1-1 — toplama)</label>
+        <div class="check-list">
+          <label class="check"><input type="checkbox" id="st_sahid_status"><div><div class="t">Şəhid ailəsi statusu (valideyn / ər-arvad / övlad) — aylıq 800 AZN</div><div class="d">m.102.1-1 (2023-dən) · ƏmSosMüd Nazirliyi sertifikatı tələb olunur</div></div></label>
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:14px 0 6px">m.102.2/3/4 qrupu (yalnız ən böyüyü seçilir)</label>
+        <div class="check-list">
+          <label class="check"><input type="checkbox" id="st_vetenq"><div><div class="t">Vətən Müharibəsi Qəhrəmanı — aylıq 400 AZN</div><div class="d">m.102.2.1-1</div></div></label>
+          <label class="check"><input type="checkbox" id="st_milliq"><div><div class="t">Azərbaycanın Milli Qəhrəmanı — aylıq 400 AZN</div><div class="d">m.102.2.1</div></div></label>
+          <label class="check"><input type="checkbox" id="st_sovetq"><div><div class="t">Sovet İttifaqı / Sosialist Əməyi Qəhrəmanı — aylıq 400 AZN</div><div class="d">m.102.2.2</div></div></label>
+          <label class="check"><input type="checkbox" id="st_disabled"><div><div class="t">Müharibə əlilliyi olan şəxs — aylıq 400 AZN</div><div class="d">m.102.2.4</div></div></label>
+          <label class="check"><input type="checkbox" id="st_dul"><div><div class="t">Həlak olmuş döyüşçünün dul arvadı / övladı (statussuz) — aylıq 400 AZN</div><div class="d">m.102.2.5 · şəhid statusu yoxdursa</div></div></label>
+          <label class="check"><input type="checkbox" id="st_arxa"><div><div class="t">Arxa cəbhə veteran (1941-1945) — aylıq 400 AZN</div><div class="d">m.102.2.6</div></div></label>
+          <label class="check"><input type="checkbox" id="st_veteran"><div><div class="t">Müharibə veteranı (qanunla təsdiq) — aylıq 400 AZN</div><div class="d">m.102.2.7</div></div></label>
+          <label class="check"><input type="checkbox" id="st_radiasiya"><div><div class="t">Şüa xəstəliyi (atom/radiasiya) — aylıq 400 AZN</div><div class="d">m.102.2.8</div></div></label>
+          <label class="check"><input type="checkbox" id="st_elilI"><div><div class="t">I və II dərəcə əlilliyi (müharibə istisna) — aylıq 200 AZN</div><div class="d">m.102.3</div></div></label>
+          <label class="check"><input type="checkbox" id="st_uşaq"><div><div class="t">Sağlamlıq imkanları məhdud 18-dək uşaq və ya qulluqçu — aylıq 200 AZN</div><div class="d">m.102.3 · valideyn/ər/qəyyumdan biri</div></div></label>
+          <label class="check"><input type="checkbox" id="st_dovlet"><div><div class="t">Vəzifə icrasında həlak olan dövlət qulluqçusu valideyn/dul ər/arvadı — aylıq 100 AZN</div><div class="d">m.102.4 · dul üçün təkrar nikaha girməyib olmalıdır</div></div></label>
+          <label class="check"><input type="checkbox" id="st_doyuscu_val"><div><div class="t">Həlak olmuş döyüşçü valideyni (statussuz) — aylıq 100 AZN</div><div class="d">m.102.4</div></div></label>
+          <label class="check"><input type="checkbox" id="st_20yanvar"><div><div class="t">20 Yanvar şəhid valideyn/dul/övladı — aylıq 100 AZN</div><div class="d">m.102.4 · ərazi bütövlüyünün müdafiəsi</div></div></label>
+          <label class="check"><input type="checkbox" id="st_efqanistan"><div><div class="t">Əfqanıstan və döyüş zonası hərbi qulluqçusu — aylıq 100 AZN</div><div class="d">m.102.4</div></div></label>
+          <label class="check"><input type="checkbox" id="st_kockun"><div><div class="t">Məcburi köçkün (daimi məskunlaşmamış) — aylıq 100 AZN</div><div class="d">m.102.4.5</div></div></label>
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:14px 0 6px">m.102.5 (himayə — toplama)</label>
+        <div class="check-list">
+          <label class="check"><input type="checkbox" id="st_himaye"><div><div class="t">Himayəsində 3+ nəfər (23 yaşa qədər təhsil alan da daxil) — aylıq 50 AZN</div><div class="d">m.102.5 · qohumluq dərəcəsi mühüm deyil, ər-arvaddan birinə tətbiq olunur</div></div></label>
+        </div>
+
+        <div id="ax_result"></div>
+      </div>
+
+      <div class="tricky">
+        <h3>Tricki məqamlar</h3>
+        <ul>
+          <li><b>Şəhid ailəsi üçün İKİ AYRI qayda var.</b> M.102.1-1 (2023-dən, <b>800 AZN/ay</b>) — rəsmi şəhid ailəsi statusu olan valideyn/ər-arvad/övlad üçündür, toplama qaydasında. M.102.2.5 (köhnə, <b>400 AZN/ay</b>) — "həlak olmuş döyüşçünün" dul ər-arvadı və övladları üçündür (valideyn yoxdur), m.102.7 qrupunda. M.102.4 — şəhid valideyni statussuz üçün <b>100 AZN/ay</b>, m.102.7 qrupunda.</li>
+          <li><b>m.102.7 "ən böyüyü" qaydası:</b> 400, 200 və 100 AZN-lik güzəştlər (m.102.2, 102.3, 102.4) bir-biri ilə rəqabətdədir. Misal: müharibə əlili (400) + I dərəcə əlil (200) + məcburi köçkün (100) eyni adamda — sistem yalnız 400-ü götürür.</li>
+          <li><b>Toplama qaydası:</b> m.102.1.6 (200 və 2400), m.102.1-1 (şəhid 800), m.102.5 (himayə 50) — bu üçü <b>102.7 qaydasından kənardır</b>, hamısı yığılır. Yəni statuslu şəhid övladı + himayəsində 3 nəfər = 800 + 50 + 200 = 1050 AZN aylıq güzəşt.</li>
+          <li><b>Hədiyyə + təhsil + birdəfəlik müavinət ortaq tavan paylayır (2 500 AZN illik).</b> Üçü ayrı 2 500 deyil — üçü <b>bir qutu</b>, illik cəmi 2 500-i keçə bilməz.</li>
+          <li><b>Hədiyyə və yardım gəlirin tərkibinə daxildir.</b> İşəgötürən 800 AZN hədiyyə verirsə, gəlir 800 artır, sonra m.102.1.3.1 ilə 800 azad çıxılır. Maaşa "ayrıca" deyil.</li>
+          <li><b>Müalicə xərclərinin tavanı çox böyükdür:</b> daxildə 10 000, xaricdə 50 000 AZN. Bunu unutmaq çox böyük səhvdir.</li>
+          <li><b>Miras qaydası ikilidir:</b> ailə üzvündən tam azad (m.102.1.3.2), başqasından 20 000-ə qədər (m.102.1.3.1). "Ailə üzvü" m.13.2.7-də sayılır: ər-arvad, valideyn, övlad, qardaş-bacı, baba-nənə, nəvə, kürəkən-gəlin, valideynin bacı-qardaşı.</li>
+          <li><b>Şəhid ailəsi əlavə 20 000 AZN azadolması da var (m.102.1.3.3)</b> — adi 20 000 mirasdan əlavə, maddi yardım üzrə. Bu modulda hələ ayrıca sahə yoxdur, gələcəkdə əlavə olunacaq.</li>
+          <li><b>2 500 / 200 / 30 000 üçlüyü:</b> 200 AZN aylıq güzəşt aylıq maaş 2 500-dən aşağıdırsa tətbiq olunur. 2 400 illik güzəşt illik gəlir 30 000-dən aşağıdırsa. İkisi <b>fərqli şərtlərə</b> bağlıdır, eyni anda işləyə bilər.</li>
+          <li><b>Status sənədi tələbi:</b> bütün m.102.1-1, m.102.2/3/4 güzəştləri yalnız <b>Nazirlər Kabinetinin 4 yanvar 2001-ci il 4 nömrəli qərarı</b> ilə müəyyən edilmiş sənədlər təqdim olunduqdan sonra tətbiq edilir. Sənəd olmadan güzəşt yoxdur.</li>
+          <li><b>Güzəşt yalnız əsas iş yerində (əmək kitabçası olan) tətbiq olunur.</b> İkinci iş yerində 102.1.6, 102.2/3/4 güzəştləri TƏKRAR tətbiq edilməz.</li>
+          <li><b>Himayədəkilər himayəyə götürüldüyü aydan başlayır, azaldıqda növbəti aydan kəsilir</b> (uşağın ölümü istisna — il sonunadək saxlanılır). 23 yaşadək təhsil alan tələbə-şagird daxildir.</li>
+        </ul>
+      </div>
+
+      <div class="typical-sit">
+        <div class="typical-sit-head">
+          <div class="typical-sit-title">Tipik situasiyalar</div>
+          <a class="typical-sit-all" data-page="situasiya">Hamısını gör →</a>
+        </div>
+        <div class="typical-sit-row">
+          <div class="typical-sit-item">
+            <div class="q">Üç qardaş — biri rəsmi şəhid statuslu, biri statussuz dul ailədən, biri 20 Yanvar şəhid övladı. Aylıq güzəştləri necə fərqlənir?</div>
+            <div class="a">Statuslu: <b>800 AZN/ay</b> (m.102.1-1). Statussuz dul ailə: <b>400 AZN/ay</b> (m.102.2.5). 20 Yanvar: <b>100 AZN/ay</b> (m.102.4). Fərq <b>8×</b>-dur — status sənədi həyati əhəmiyyətlidir. → Situasiya 6</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">İşəgötürən ildə 1 500 hədiyyə + 1 200 təhsil + 800 müavinət verir. Cəm 3 500 — nə qədər azaddır?</div>
+            <div class="a">Üçü <b>ortaq tavan paylayır: 2 500 AZN</b> (m.102.1.3.1). 3 500 − 2 500 = <b>1 000 AZN vergiyə cəlb</b>. Köhnə kitablarda "1 000 tavan" yazır — bu səhvdir, 2024-dən 2 500-dir. → Situasiya 7</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">Dayı iki miras alır: anasından 50 000, qonşusundan 25 000. Vergi neçə?</div>
+            <div class="a">Anadan miras <b>tam azaddır</b> (m.102.1.3.2 — ailə üzvü). Qonşudan: 20 000 azad, qalan 5 000 vergiyə cəlb (m.102.1.3.1). "Ailə üzvü" siyahısı m.13.2.7-dədir. → Situasiya 14</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DIGER GELIR NÖVLERI ============ -->
+    <section class="page" id="page-diger">
+      <div class="crumbs"><span>Fiziki şəxs</span><span class="sep">/</span><span class="cur">Digər gəlir növləri</span></div>
+      <h1 class="module-title">Maaşdan kənar passiv gəlirlər</h1>
+      <p class="module-lede">Bir adam eyni vaxtda <b>bir neçə növ passiv gəlir</b> ala bilər — mənzil icarəyə verib, bank depoziti var, dividend alır. Hər birinin dərəcəsi və "ödəmə mənbəyində tutulma" qaydası fərqlidir. Sistem hamısını paralel hesablayır.</p>
+
+      <div class="info-box" style="margin-top:18px">
+        <b>Necə işləyir?</b> Aşağıda hər passiv gəlir növü üçün ayrı sahə var. Hansı var sənin halında, onu doldur. Boş qoy — sistem onu nəzərə almayacaq. <b>Bütün məbləğlər illikdir.</b>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-mid)">
+          <b style="color:var(--gold)">Vacib qayda — m.150.3:</b> Vergi ödəmə mənbəyində tutulubsa (bank, şirkət sənin əvəzinə tutub), bir daha bəyannamədə göstərilmir. Yalnız <b>özün özünə ödəyəndə</b> (fiziki şəxsdən fiziki şəxsə icarə kimi) sən özün uçota durub ödəyirsən.
+        </div>
+      </div>
+
+      <div class="exempt-tool" style="margin-top:20px">
+        <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin-bottom:14px">A · Passiv gəlir növləri (illik AZN)</div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>İcarə — qeyri-yaşayış <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(ofis, mağaza, anbar)</span></label>
+            <input type="number" id="diger_icare" value="0" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Yaşayış sahəsinin kirayəsi <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(mənzili, evi fiziki şəxsə kirayə)</span></label>
+            <input type="number" id="diger_kiraye" value="0" step="500">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Dividend <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(şirkətin mənfəət payı)</span></label>
+            <input type="number" id="diger_div" value="0" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Royalti <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(müəlliflik, patent, lisenziya)</span></label>
+            <input type="number" id="diger_roy" value="0" step="500">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Faiz — bank depoziti <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(əmanət, depozit hesabı)</span></label>
+            <input type="number" id="diger_faizBank" value="0" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Faiz — özəl borc <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(fiziki şəxsdən aldığın)</span></label>
+            <input type="number" id="diger_faizPrivate" value="0" step="500">
+          </div>
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:14px 0 8px">İcarə kim götürür? (yalnız icarə üçün)</label>
+        <div class="tool-row">
+          <div class="tool-field" style="flex:1">
+            <select id="diger_icareKim">
+              <option value="huquqi" selected>Şirkət / fərdi sahibkar götürür (onlar tuturlar)</option>
+              <option value="fiziki">Adi fiziki şəxs götürür (mən özüm ödəyirəm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="digerResult" style="margin-top:18px"></div>
+      </div>
+
+      <div class="tricky">
+        <h3>Tricki məqamlar</h3>
+        <ul>
+          <li><b>Bir adamda bir neçə növ paralel ola bilər:</b> dayı həm mənzil icarəyə verir, həm bankda depoziti var, həm də səhmlərdən dividend alır. Üç ayrı vergi rejimi, üç ayrı dərəcə — amma hamısı eyni şəxsindir. Bu modul üçünü də birdən göstərir.</li>
+          <li><b>Ödəmə mənbəyində tutulma qaydası (m.150.3):</b> Vergi mənbədə tutulubsa, fiziki şəxs onu illik bəyannamədə təkrar göstərmir. Misal: dividend şirkət tutub, dayı bəyannaməyə yazmır. Amma fiziki şəxsdən fiziki şəxsə icarə — dayı özü uçotda durmalıdır.</li>
+          <li><b>"İcarə" vs "kirayə" söz fərqi səhv qaydaya aparır.</b> Qanun belə demir: "daşınar = kirayə = 10%, daşınmaz = icarə = 14%". Əsl qayda (m.124.1): <b>14% standart dərəcədir hər şey üçün</b> (daşınar/daşınmaz fərqi yoxdur). <b>10% güzəştli dərəcə</b> yalnız bir halda: <b>fiziki şəxs öz yaşayış sahəsini başqa fiziki şəxsə</b> kirayəyə verir. Mehmanxana və oxşar yerləşdirmə bu güzəştdən kənardır.</li>
+          <li><b>"Yaşayış kirayə 10%" hüquqi şəxs alarsa silinir.</b> Əgər mənzili şirkət/fərdi sahibkar kirayəyə alıbsa (məs. işçilərinə yatacaq verirlər), dərəcə yenidən 14%-ə qalxır. 10% yalnız fiziki-fiziki üçündür.</li>
+          <li><b>İcarə "kim götürür" testi:</b> şirkət/MMC/fərdi sahibkar götürürsə, onlar mənbədə tuturlar (m.124.1). Adi fiziki şəxs (məs. kirayəçi tələbə) götürürsə, sənin özünə uçotda durmaq lazımdır.</li>
+          <li><b>Dividend 10%, royalti 14%</b> — qarışdırma. Dividend = şirkətin sahibinə mənfəət payı. Royalti = bir hüququn (müəlliflik, patent, brend) istifadə haqqı.</li>
+          <li><b>Bank depoziti faizi (m.102.1.22):</b> 2026-cı ildə <b>200 AZN aylıq</b> azadolma var — yəni illik 2 400 AZN faizə qədər vergidən azad. Bu hədd aşılarsa, qalanından 10% tutulur.</li>
+          <li><b>Faiz hüquqi vs fiziki:</b> bank/şirkət faiz ödəyəndə tutur (mənbədə). Fiziki şəxsdən fiziki şəxsə özəl borc faizi varsa, alan özü uçotda durur.</li>
+          <li><b>İcarə üçün xərc çıxılması:</b> əmlakın təmiri, kommunal və s. xərclər icarədən çıxıla bilər (m.124.4). Amma "ödəmə mənbəyində 14%" qaydasında bu çıxılma yoxdur — 14% bütün gəlirdən tutulur. Xərc çıxılmasını istəyirsənsə, "icarəni adi qaydada bəyannamə ilə" verməlisən.</li>
+          <li><b>Sahibkarlıq fərqi:</b> əgər icarə dayının <b>əsas işidirsə</b> (məs. 5 mənzili var, hamısını icarəyə verir), bu sahibkarlıq fəaliyyəti sayılır → fərdi sahibkar moduluna keç.</li>
+        </ul>
+      </div>
+
+      <div class="typical-sit">
+        <div class="typical-sit-head">
+          <div class="typical-sit-title">Tipik situasiyalar</div>
+          <a class="typical-sit-all" data-page="situasiya">Hamısını gör →</a>
+        </div>
+        <div class="typical-sit-row">
+          <div class="typical-sit-item">
+            <div class="q">Dayının ofisi şirkətə, mənzili adi adama kirayədədir. Vergiləri kim tutur, dərəcə nə?</div>
+            <div class="a"><b>Ofis (şirkətə):</b> şirkət mənbədə 14% tutur, dayı heç nə etmir. <b>Mənzil (fizikiyə):</b> dayı özü uçotda durur, 10% ödəyir (yaşayış-fiziki güzəşti). İki fərqli rejim. → Situasiya 12</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">Bankda 50 000 AZN, illik 4 000 AZN faiz. Vergi neçə?</div>
+            <div class="a">m.102.1.22 ilə illik <b>2 400 AZN azaddır</b> (200 × 12). Qalan 1 600 × 10% = <b>160 AZN</b> bank tutur. Dayının heç bir öhdəliyi yoxdur. → Situasiya 11</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">Türkiyədəki şirkətin Bakıdakı ofisini icarəyə götürmüşəm. Mən rezident, onlar qeyri-rezident. Vergini kim ödəyir?</div>
+            <div class="a"><b>Mən özüm tuturam</b> (ödəyici tərəf rezident). Hər ay 14%-i büdcəyə köçürürəm (m.125.1.5), qeyri-rezidentə qalanı verirəm. Rüblük bəyannamə öhdəliyim var. → Situasiya 1</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FƏRDİ SAHİBKAR ============ -->
+    <section class="page" id="page-ferdi">
+      <div class="crumbs"><span>Fiziki şəxs</span><span class="sep">/</span><span class="cur">Fərdi sahibkar bələdçisi</span></div>
+      <h1 class="module-title">Fərdi sahibkar bələdçisi</h1>
+      <p class="module-lede">Vergi qaydalarını bilmək lazım deyil — sadəcə öz datalarını gir. Sistem sənin kateqoriyanı (mikro/kiçik/orta/iri), mümkün rejimləri və <b>ən sərfəli yolu</b> avtomatik müəyyən edir. Hər qərarın yanında <b>"niyə"</b> izahı var.</p>
+
+      <div class="info-box" style="margin-top:18px">
+        <b>Necə işləyir?</b> 4 sahə doldur: <b>fəaliyyət</b>, <b>işçi sayı</b>, <b>dövriyyə tərkibi</b>, <b>xərclər</b>. Sistem 7-10 ayrı-ayrı qaydanı eyni vaxtda yoxlayır və nəticəni "robot olmayan dildə" izah edir.
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-mid)">
+          <b style="color:var(--gold)">B2B nə deməkdir?</b> İngiliscə "business to business" — yəni "biznesdən biznesə". Sənin müştərin <b>fiziki şəxs (adi adam)</b> deyil, <b>şirkət, MMC, fərdi sahibkar — yəni VÖEN-i olan kəs</b>dirsə, bu B2B-dir. Niyə fərqlidir? Çünki POS əmsalı 0,5 (yarıya bölünmə) yalnız adi adamlara satışda işləyir, şirkətlərə satışda işləmir.
+        </div>
+      </div>
+
+      <!-- ========== A: İSTİFADƏÇİ DATA ========== -->
+      <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:24px 0 14px">A · Sənin haqqında</div>
+
+      <div class="exempt-tool">
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Sən nə iş görürsən?</label>
+            <select id="ferdiType">
+              <option value="perakende">Mal satıram (mağaza, dükan, onlayn satış)</option>
+              <option value="xidmet_ehali">Xidmət göstərirəm (əhaliyə — bərbər, təmir, foto və s.)</option>
+              <option value="iase">İaşə (restoran, kafe, kreditinq)</option>
+              <option value="azadpese" selected>Azad peşə (IT, dizayn, hüquq, audit, mühasibat, tərcümə, kuryer)</option>
+              <option value="b2b">B2B xidmət — yalnız şirkətlərə (VÖEN-li müştərilərə) işləyirəm</option>
+              <option value="tikinti">Tikinti / daşınmaz əmlak biznesi</option>
+              <option value="diger">Digər istehsal / qarışıq</option>
+            </select>
+          </div>
+          <div class="tool-field">
+            <label>Orta aylıq muzdlu işçi sayı (özün hesabda deyil)</label>
+            <input type="number" id="ferdiWorkers" value="0" min="0" step="1">
+          </div>
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:18px 0 4px">Sonuncu 12 ayın dövriyyəsi (AZN)</label>
+        <div style="font-size:12px;color:var(--ink-dim);margin-bottom:8px;line-height:1.5">
+          <b style="color:var(--gold)">Diqqət:</b> Bu rəqəm <b>təqvim ili (yanvar-dekabr) deyil</b> — bu günə qədər <b>ardıcıl 12 ay</b>. Yəni bu gün mart 2026-dırsa, sən <b>2025 aprel → 2026 mart</b> dövrünün cəmini yazırsan. 200 000 həddi bu "hərəkət edən 12 aylıq pəncərə"yə baxır, hər ay yenilənir.
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Nağd qəbul etdiyim (əhali / fiziki şəxslər)</label>
+            <input type="number" id="ferdiCash" value="20000" step="1000">
+          </div>
+          <div class="tool-field">
+            <label>POS-terminalla qəbul etdiyim (əhali / fiziki şəxslər)</label>
+            <input type="number" id="ferdiPos" value="20000" step="1000">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>B2B nağd <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(şirkətlərdən / VÖEN-i olan müştərilərdən)</span></label>
+            <input type="number" id="ferdiB2bCash" value="0" step="1000">
+          </div>
+          <div class="tool-field">
+            <label>B2B köçürmə <span style="color:var(--ink-dim);font-weight:400;font-size:11px">(şirkətlərdən bank köçürməsi ilə)</span></label>
+            <input type="number" id="ferdiB2bNoncash" value="0" step="1000">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>İllik sənədli xərclərim (qaimə-faktura ilə)</label>
+            <input type="number" id="ferdiExpenses" value="5000" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Bu fəaliyyətə nə qədər vaxtdır başlamısan?</label>
+            <select id="ferdiYears">
+              <option value="new">Yeni başlamışam (bu il)</option>
+              <option value="1to3">1-3 ildir</option>
+              <option value="3plus" selected>3 ildən çoxdur</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== B: SİSTEM QƏRARI ========== -->
+      <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:34px 0 14px">B · Sistem qərarı</div>
+
+      <div id="ferdiResult"></div>
+
+      <!-- ========== C: DSMF/İTS ALT MODULU ========== -->
+      <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:34px 0 14px">C · DSMF və İTS (aylıq ödənişlər)</div>
+
+      <div class="info-box">
+        <b>Bu nə deməkdir?</b> Vergidən başqa, fərdi sahibkar hər ay <b>iki sabit ödəniş</b> də edir: <b>DSMF</b> (Dövlət Sosial Müdafiə Fondu — pensiyaya yığılır) və <b>İTS</b> (İcbari Tibbi Sığorta — tibbi xidmət üçün).
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-mid)">
+          <b style="color:var(--gold)">2026 yeniliyi:</b> Sahə və region əmsalları <b>ləğv olundu</b>. İndi hər fərdi sahibkar üçün eyni qayda: <b>DSMF = aylıq gəlirin 2%-i</b>, amma <b>60 AZN-dən az, 400 AZN-dən çox</b> olmaz. <b>İTS</b> hər zaman <b>16 AZN</b> sabitdir (minimum əmək haqqı 400 × 4%).
+        </div>
+      </div>
+
+      <div class="exempt-tool" style="margin-top:14px">
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Bir ayda nə qədər qazanırsan? (təxminən, AZN)</label>
+            <input type="number" id="dsmfMonthly" value="2500" step="100">
+          </div>
+          <div class="tool-field">
+            <label>Neçə ay işləyirsən? (1-12)</label>
+            <input type="number" id="dsmfMonths" value="12" min="1" max="12" step="1">
+          </div>
+        </div>
+        <div id="dsmfResult" style="margin-top:14px"></div>
+      </div>
+
+      <!-- ========== D: ƏDV KALKULYATORU ========== -->
+      <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:34px 0 14px">D · ƏDV kalkulyatoru</div>
+
+      <div class="info-box">
+        <b>ƏDV (Əlavə Dəyər Vergisi) nə vaxt yaranır?</b> Tənzimlənmiş 12 aylıq dövriyyən 200 000 AZN-i keçəndə (B bölməsində avtomatik yoxlanılır). ƏDV qeydiyyatına düşəndə <b>satışın 18%-i</b> qiymətə əlavə olunur (alıcı verir), eyni vaxtda <b>aldığın malların ƏDV-si əvəzləşdirilir</b> (vergi geri qaytarılır).
+      </div>
+
+      <div class="exempt-tool" style="margin-top:14px">
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Aylıq satış həcmin (ƏDV ilə birlikdə, AZN)</label>
+            <input type="number" id="edvSales" value="50000" step="1000">
+          </div>
+          <div class="tool-field">
+            <label>Aylıq ƏDV-li alışların (mal/xidmət xərcləri, AZN)</label>
+            <input type="number" id="edvPurchases" value="20000" step="1000">
+          </div>
+        </div>
+        <div id="edvResult" style="margin-top:14px"></div>
+      </div>
+
+      <!-- ========== E: MİKRO → KİÇİK KEÇİD ========== -->
+      <div style="font-family:var(--display);font-style:italic;font-size:22px;color:var(--gold-bright);margin:34px 0 14px">E · Mikro → Kiçik keçid mükafatı</div>
+
+      <div class="info-box">
+        <b>Niyə bu kalkulyator?</b> Mikro sahibkar olub <b>75% güzəştindən istifadə etməmisənsə</b> və <b>kiçik sahibkara keçirsənsə</b>, son 3 ilin gəlir vergisinin <b>75%-i sonrakı vergilərdən çıxılır</b>. Bu, böyüməni stimullaşdıran qaydadır (m.102.1.30 əlavəsi).
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-mid)">
+          <b style="color:var(--gold)">Şərt:</b> Mikro olarkən <b>75% güzəştindən istifadə etməməlisən</b>. Əgər istifadə etmisənsə, bu mükafat sənə şamil olunmur — yalnız biri.
+        </div>
+      </div>
+
+      <div class="exempt-tool" style="margin-top:14px">
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Son 3 ildə mikro olarkən ödədiyin cəmi gəlir vergisi (AZN)</label>
+            <input type="number" id="kecidTax3yr" value="15000" step="500">
+          </div>
+          <div class="tool-field">
+            <label>Mikro olarkən 75% güzəştindən istifadə etmisənmi?</label>
+            <select id="kecidUsed75">
+              <option value="no" selected>Yox, istifadə etməmişəm</option>
+              <option value="yes">Bəli, istifadə etmişəm</option>
+            </select>
+          </div>
+        </div>
+        <div id="kecidResult" style="margin-top:14px"></div>
+      </div>
+
+      <div class="tricky">
+        <h3>Tricki məqamlar</h3>
+        <ul>
+          <li><b>200 000 həddi "TƏQVİM İLİ" yox, "SONUNCU 12 AY"dır.</b> Vergi Məcəlləsi belə deyir: <i>"ardıcıl 12 aylıq dövrün istənilən ayında (aylarında) vergi tutulan əməliyyatların həcmi 200 000 manatı keçdikdə"</i>. Yəni hər ayın sonunda yenidən hesablanır: bu aydan geri 12 ay → cəmi nə qədərdir? Misal: bu gün <b>mart 2026</b>-dır, dayı <b>aprel 2025-mart 2026</b> dövrünə baxır. Növbəti ay (aprel 2026) bu dəfə <b>may 2025-aprel 2026</b>-yə baxır. Köhnə aylar "düşür", yeni ay əlavə olunur — "<b>hərəkət edən pəncərə</b>".</li>
+          <li><b>Bu, neçə vaxt ƏDV qeydiyyatına düşmək lazımdır sualının cavabıdır.</b> Pəncərə içində 200 000-i keçdiyin günün <b>növbəti ayının 10-dək</b> ƏDV qeydiyyatına müraciət etməlisən (m.157.1). Müraciət etməsən, vergi orqanı özü səni qeydiyyata salır + cərimə var.</li>
+          <li><b>Hərəkət edən pəncərə vacibdir, çünki:</b> dayı yanvar 2025-də 150 000 satdı (yüksək ay), sonrakı 11 ayda 40 000 sat. Yanvar 2026-da onun "geri 12 ay" cəmi: 150 000 + 40 000 = 190 000 → hələ də sadələşdirilmiş. Amma fevral 2026-da yanvar 2025 "düşür" → cəm 40 000 olur. Yəni yüksək ay artıq problem deyil.</li>
+          <li><b>Kateqoriya qaydası (NK 556 qərarı 2018):</b> mikro = ≤10 işçi və ≤200 000 AZN, kiçik = ≤50 işçi və ≤3 mln, orta = ≤250 işçi və ≤30 mln, iri = qalanlar. Fərdi sahibkar üçün <b>illik dövriyyə əsas götürülür</b>, işçi sayı yardımçıdır. İki meyardan <b>daha yüksəyi</b> qələbə çalır.</li>
+          <li><b>"Mikro" sahibkar olmaq fərdi sahibkarın 75% güzəştini ALMAQ demək deyil.</b> Güzəşt üçün <b>ƏLAVƏ ŞƏRT</b> var: orta aylıq 3+ muzdlu işçin olmalıdır və DSMF borcun olmamalıdır (m.102.1.30).</li>
+          <li><b>Mikro → Kiçik keçid 3 il güzəşti gətirir.</b> Əgər mikro olarkən 75% güzəştindən istifadə etməmisənsə, kiçik kateqoriyaya keçəndə son 3 ilin gəlir vergisinin 75%-i geri qaytarılır (sonrakı vergi öhdəliyindən çıxılır). Bu, böyüməni stimullaşdırır.</li>
+          <li><b>Mikro → Kiçik keçidi 75% güzəşti İSTİFADƏ EDƏNLƏRƏ aid deyil.</b> Yəni "həm 75% istifadə etdim, həm 3 il sonra mükafat alıram" mümkün deyil. Yalnız biri.</li>
+          <li><b>200 000 hədd — POS əmsalı 0,5:</b> ƏDV qeydiyyatı və sadələşdirilmiş hüququ yoxlanılarkən, pərakəndə/əhaliyə xidmət üzrə POS dövriyyə <b>yarıya bölünür</b>. Tam POS-la 400 000-ə qədər qala bilərsən. B2B-yə şamil olunmur.</li>
+          <li><b>İaşə xüsusi rejimi:</b> 200 000-i keçsən də sadələşdirilmiş qala bilərsən (m.218.1.2), amma dərəcə 2% deyil 8% (POS-la 6%, m.220.1-1). Hər iki seçim ola bilər: ƏDV ödəyici olub 18% vermək, ya sadələşdirilmiş 8%-də qalmaq.</li>
+          <li><b>Azad peşə 75% güzəşti (m.102.1.30-1) 45 000 AZN-ə qədərdir.</b> Bu hədd aşılarsa, güzəşt itir, 20% mənfəət rejiminə qayıdırsan. Burada da hədd "sonuncu 12 ay"a görə hesablanır.</li>
+          <li><b>m.102.9 qarışıq fəaliyyət qaydası:</b> azad peşə + başqa fəaliyyət bir yerdədirsə, 75% güzəşt yalnız azad peşə gəliri ümumi gəlirin <b>50%-dən çox</b> olduğu halda işləyir.</li>
+          <li><b>İllik dövriyyə 30 milyonu keçirsə</b> — iri sahibkar oldun, sadələşdirilmiş yoxdur, mənfəət vergisi məcburidir, audit tələb olunur.</li>
+          <li><b>Hesablama yalnız gəlir vergisidir.</b> Hər rejimdə aylıq sabit DSMF (Bakıda ~62,5 AZN xidmət, ~125 AZN tikinti) və İTS əlavə olunur.</li>
+        </ul>
+      </div>
+
+      <div class="typical-sit">
+        <div class="typical-sit-head">
+          <div class="typical-sit-title">Tipik situasiyalar</div>
+          <a class="typical-sit-all" data-page="situasiya">Hamısını gör →</a>
+        </div>
+        <div class="typical-sit-row">
+          <div class="typical-sit-item">
+            <div class="q">3 ildir mikro sahibkar, 3 işçim var. 75% güzəştindən istifadə edim, ya kiçik kateqoriyaya keçəndə mükafat alım?</div>
+            <div class="a">Rəqəm baxımından <b>eynidir</b> (hər ikisi effektiv 5%). Lakin Variant A (75% indi) <b>likvidlik baxımından üstündür</b> — pul indi cibindədir. Variant B yalnız kiçik kateqoriyaya keçəcəyinə əmin olduqda mənalıdır. → Situasiya 8</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">Restoran illik 350 000 AZN dövriyyə edir (200k nağd + 150k POS). Sadələşdirilmiş qala bilərmi?</div>
+            <div class="a"><b>Bəli.</b> İki qayda paralel işləyir: POS 0,5 əmsalı (m.218.1-1) + iaşə seçim hüququ (m.218.1.2). Tənzimlənmiş dövriyyə 275 000 — 200 000-i keçir, amma iaşə həddi adlamır. Sadələşdirilmiş: nağd 8%, POS 6% = <b>25 000 AZN illik</b>. → Situasiya 9</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">Şirkətdə muzdlu işçiyəm (1 500 AZN/ay), eyni zamanda IT xidməti göstərirəm illik 30 000 AZN. Necə vergi verirəm?</div>
+            <div class="a">İki ayrı gəlir kanalı, iki ayrı hesablama. Muzdlu iş: m.102.1.6 güzəştləri ilə. Sahibkar (azad peşə): m.102.1.30-1 ilə <b>75% güzəşti</b> (45k hədd aşılmır). İki hissə bir-birinə təsir etmir. → Situasiya 10</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DAŞINMAZ ƏMLAK SATIŞI ============ -->
+    <section class="page" id="page-emlak-satis">
+      <div class="crumbs"><span>Fiziki şəxs</span><span class="sep">/</span><span class="cur">Daşınmaz əmlak satışı</span></div>
+      <h1 class="module-title">Daşınmaz əmlak satışından vergi</h1>
+      <p class="module-lede">Fiziki şəxs mənzil/qeyri-yaşayış sahəsi satanda <b>notarius</b> vergini tutur — gəlir vergisi deyil, sadələşdirilmiş vergidir. Düstur: <b>m² × 15 AZN × zona əmsalı (× 1,5 qeyri-yaşayışda)</b>. Yaşayışın ilk 30 m² azaddır, 5 il qaydası tam azadolma verir.</p>
+
+      <div class="exempt-tool" style="margin-top:24px">
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Əmlakın növü</label>
+            <select id="emlakType">
+              <option value="yasayis" selected>Yaşayış (mənzil, ev)</option>
+              <option value="qeyri">Qeyri-yaşayış (ofis, mağaza, ticarət obyekti)</option>
+            </select>
+          </div>
+          <div class="tool-field">
+            <label>Sahə (m²)</label>
+            <input type="number" id="emlakArea" value="80" step="1">
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-field">
+            <label>Yerləşmə zonası</label>
+            <select id="emlakZone">
+              <optgroup label="Bakı zonaları">
+                <option value="4">Zona 1 (mərkəz) — 4,0</option>
+                <option value="3">Zona 2 — 3,0</option>
+                <option value="2.2" selected>Zona 3-4 — 2,2</option>
+                <option value="1.8">Zona 5-6 — 1,8</option>
+                <option value="1.5">Zona 7-8-9 — 1,5</option>
+                <option value="1.2">Zona 10-11-12 — 1,2</option>
+              </optgroup>
+              <optgroup label="Region">
+                <option value="1.5b">Gəncə / Sumqayıt / Xırdalan — 1,5</option>
+                <option value="1.2b">Abşeron kəndləri, Şirvan, Mingəçevir, Naxçıvan, Lənkəran, Yevlax, Şəki, Naftalan — 1,2</option>
+                <option value="0.5">Digər rayonlar və kəndlər — 0,5</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="tool-field">
+            <label>Yaşayış yeri qeydiyyatı (yalnız yaşayışda)</label>
+            <select id="emlakDuration">
+              <option value="lt5" selected>5 ildən az qeydiyyatdadır</option>
+              <option value="gte5">5 il və ya daha çox qeydiyyatdadır</option>
+            </select>
+          </div>
+        </div>
+
+        <label style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;display:block;margin:14px 0 8px">Xüsusi hallar (azadolmalar)</label>
+        <div class="check-list">
+          <label class="check"><input type="checkbox" id="emlakFamily"><div><div class="t">Ailə üzvünə hədiyyə/maddi yardım/miras</div><div class="d">M.106.1.20 — tam azaddır</div></div></label>
+          <label class="check"><input type="checkbox" id="emlakState"><div><div class="t">Dövlət ehtiyacları üçün alınma</div><div class="d">Kompensasiya — tam azaddır</div></div></label>
+          <label class="check"><input type="checkbox" id="emlakSpouse"><div><div class="t">Ər-arvad arasında və ya boşanmada</div><div class="d">Tam azaddır</div></div></label>
+        </div>
+
+        <div id="emlakResult"></div>
+      </div>
+
+      <div class="tricky">
+        <h3>Tricki məqamlar</h3>
+        <ul>
+          <li><b>Vergi satış qiymətindən deyil, m²-dən hesablanır.</b> İstər mənzili 50 000-ə sat, istər 500 000-ə — vergi eyni. Bu, "kağız üzərində ucuz göstərmə" praktikasını dövlət üçün məsələ etmir.</li>
+          <li><b>Yaşayışda ilk 30 m² azaddır</b> (m.218.4.1). Yəni 80 m² mənzildə yalnız 50 m² vergiyə düşür. Bunu unutmaq verginin 1,6× artıq hesablanmasına gətirir.</li>
+          <li><b>5 il qaydası — "yaşayış yeri qeydiyyatı"dır, mülkiyyət müddəti yox.</b> Söhbət şəxsin həmin mənzildə "qeydiyyatda olduğu" müddətdən gedir — yəni şəxsiyyət vəsiqəsindəki ünvan. Mənzili 10 il əvvəl alıb, amma orada yalnız 3 il qeydiyyatda olub — vergi var. Mənzili 6 il əvvəl alıb, qeydiyyatda 5 il+ olub — tam azaddır.</li>
+          <li><b>Qeyri-yaşayışda 30 m² azadolması yoxdur</b> və əlavə 1,5 əmsal tətbiq olunur. 50 m² ofis vergisi 50 m² mənzildən təxminən 3× böyük olur.</li>
+          <li><b>Qeyri-yaşayışda 5 il qaydası yoxdur</b> — qeyri-yaşayış sahəsi nə qədər ki mülkiyyətdə qalsa, satış zamanı vergi vardır.</li>
+          <li><b>Notarius vergini tutmasa cərimə üzərinə düşür</b> — 1 bank günü ərzində büdcəyə köçürür və bəyannamə verir. Səhv hesablamada 50% sanksiya.</li>
+          <li><b>Ailə daxili ötürmə tam azaddır</b> — amma "ailə üzvü" anlayışı m.13.2.7-də dardır: ər-arvad, valideyn, övlad, qardaş-bacı, baba-nənə, nəvə. Əmi-bibi və qaynanagildən gələn miras hədli (20 000 AZN-ə qədər) güzəştdir.</li>
+          <li><b>Bina tikintisi fəaliyyəti ilə məşğul olan şəxslər ayrı rejimdədir</b> (m.218.4.3) — onlar tikintiçi kimi sadələşdirilmiş vergi verirlər, fiziki şəxsdə deyil. Mənzili tikənlə alanın rejimi fərqlidir.</li>
+          <li><b>Daşınar əmlak (m.102.1.7) tam azaddır</b> — əntiq əşyalar istisna. Bu, daşınmaz deyil, bu modulda yer almır, lakin xatırlatmaq lazımdır.</li>
+        </ul>
+      </div>
+
+      <div class="typical-sit">
+        <div class="typical-sit-head">
+          <div class="typical-sit-title">Tipik situasiyalar</div>
+          <a class="typical-sit-all" data-page="situasiya">Hamısını gör →</a>
+        </div>
+        <div class="typical-sit-row">
+          <div class="typical-sit-item">
+            <div class="q">100 m² mənzili satıram, Bakı zona 2 (3,0 əmsal). 6 ildir qeydiyyatdayam. Vergi neçə?</div>
+            <div class="a">6 il qeydiyyat → <b>tam azaddır, vergi 0</b>. 4 il olsaydı: (100−30) × 15 × 3,0 = <b>3 150 AZN</b>. Vergi satış qiymətindən deyil, m²-dən hesablanır. → Situasiya 13</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">10 il əvvəl aldığım mənzili satıram, amma orada heç vaxt qeydiyyatda olmamışam. 5 il qaydası işləyirmi?</div>
+            <div class="a"><b>Yox.</b> 5 il qaydası "mülkiyyət müddəti" yox — <b>yaşayış yeri qeydiyyatı müddətidir</b>. Şəxsiyyət vəsiqəsindəki ünvanda 5+ il olmalısan. Mülkiyyət nə qədər olsa da, qeydiyyat yoxsa, güzəşt yoxdur.</div>
+          </div>
+          <div class="typical-sit-item">
+            <div class="q">50 m² ofisi satıram. Vergi necə hesablanır?</div>
+            <div class="a">Qeyri-yaşayışda <b>30 m² azadolması YOXDUR</b>, üstəlik 1,5 əmsalı. Bakı zona 2 üçün: 50 × 15 × 3,0 × 1,5 = <b>3 375 AZN</b>. 5 il qaydası qeyri-yaşayışda işləmir.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMING SOON PLACEHOLDERS ============ -->
+    <section class="page" id="page-menfeet"><div class="cs"><div class="icon">▣</div><h3>Mənfəət vergisi</h3><p>Bu modul növbəti mərhələdə açılır — hüquqi şəxsin mənfəət vergisi (20%), qeyri-rezident rejimi, ödəmə mənbəyində tutulma.</p></div></section>
+    <section class="page" id="page-xerc"><div class="cs"><div class="icon">−</div><h3>Çıxılan xərclər</h3><p>Çıxılan, çıxılmayan və qismən çıxılan xərclər. Mənfəət vergisi ilə birgə açılacaq.</p></div></section>
+    <section class="page" id="page-amort"><div class="cs"><div class="icon">↘</div><h3>Amortizasiya</h3><p>Xətti və azalan qalıq dəyəri metodu. 2026 dəyişikliklərini nəzərə alır.</p></div></section>
+    <section class="page" id="page-edv"><div class="cs"><div class="icon">%</div><h3>Əlavə Dəyər Vergisi</h3><p>18% standart, sıfır dərəcə, azadolmalar, 200 000 AZN qeydiyyat həddi, əvəzləşdirmə.</p></div></section>
+    <section class="page" id="page-emlak"><div class="cs"><div class="icon">⌂</div><h3>Əmlak vergisi</h3><p>Fiziki şəxs (bələdiyyə, m²) və hüquqi şəxs (1%, ortaillik dəyər) ayrı kalkulyator.</p></div></section>
+    <section class="page" id="page-torpaq"><div class="cs"><div class="icon">▢</div><h3>Torpaq vergisi</h3><p>Sahə, təyinat, yerləşməyə görə sabit dərəcə.</p></div></section>
+    <!-- ============ SİTUASİYA KARTOTECA ============ -->
+    <section class="page" id="page-situasiya">
+      <div class="crumbs"><span>Situasiyalar</span><span class="sep">/</span><span class="cur">Situasiya Kartoteca</span></div>
+      <h1 class="module-title">Situasiya Kartoteca</h1>
+      <p class="module-lede">Vergi hesablamaq bir məsələ, <b>hadisənin hüquqi diaqnozu</b> başqa məsələdir. Bu kartotecada <b>15 tipik situasiya</b> var. Hər kart: hadisə → tətbiq olunan maddələr → həll → tələ məqamları. Olimpiada üçün, dayı üçün, hər kəs üçün.</p>
+
+      <div class="info-box" style="margin-top:18px">
+        <b>Necə işlədir?</b> Aşağıda <b>kateqoriya filtrləri</b> var — vur, yalnız o kateqoriyanı görəcəksən. Hər kartın üzərinə vur, <b>açılıb-bağlanır</b>. Diaqnozu, maddələri, həlli görəcəksən. Hər kartda <b>"hansı modula bax"</b> linki də var.
+      </div>
+
+      <div class="sit-filter" id="sitFilter">
+        <button class="active" data-cat="all">Hamısı (15)</button>
+        <button data-cat="subj">Subyekt (4)</button>
+        <button data-cat="work">Muzdlu iş (3)</button>
+        <button data-cat="ent">Sahibkar (3)</button>
+        <button data-cat="pass">Passiv gəlir (2)</button>
+        <button data-cat="prop">Əmlak (2)</button>
+        <button data-cat="olymp">Olimpiada (1)</button>
+      </div>
+
+      <div class="sit-grid" id="sitGrid">
+
+        <!-- ========= SUBYEKT (4) ========= -->
+
+        <div class="sit-card" data-cat="subj">
+          <span class="sit-cat subj">Subyekt · 1/15</span>
+          <div class="sit-title">Rezident qeyri-rezidentə icarə ödəyir</div>
+          <div class="sit-subtitle">Bakıda yaşayan dayı, Türkiyədəki şirkətin sahib olduğu ofisi icarəyə götürür, aylıq 2 000 AZN ödəyir.</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>İcarə alan tərəf (qeyri-rezident hüquqi şəxs) Azərbaycanda vergi öhdəliyini özü icra edə bilməz. Qanun belə hallarda <b>ödəyici tərəfdə (rezident dayıda)</b> tutma öhdəliyini qoyur.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.125.1.5</span>
+                <span class="sit-art">m.13.2.16</span>
+                <span class="sit-art">m.150.1.6</span>
+                <span class="sit-art">m.150.3.2</span>
+              </div>
+              <p style="margin-top:8px">Qeyri-rezidentin Azərbaycan mənbəyindən aldığı icarə gəliri — <b>14% mənbədə tutulur</b>.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>Dayı hər ay <b>2 000 × 14% = 280 AZN</b> büdcəyə köçürür.</li>
+                <li>Qeyri-rezidentə həqiqi ödəyəcəyi məbləğ: 2 000 − 280 = <b>1 720 AZN</b>.</li>
+                <li>Rüb başa çatandan sonrakı ayın 20-dək <b>ödəmə mənbəyində vergi bəyannaməsi</b> verir.</li>
+                <li>Beynəlxalq vergiləşdirmə sazişi varsa (Türkiyə ilə var), dərəcə dəyişə bilər — sazişə bax.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> Dayı düşünə bilər ki, "qeyri-rezident özü ödəsin" — bu mümkün deyil. Ödəyici tərəf tutmayanda <b>özü cərimə altına düşür</b>. m.61 cərimələri (50% baza, gecikmə əlavə).</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="diger">→ Digər gəlir növləri modulu</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="subj">
+          <span class="sit-cat subj">Subyekt · 2/15</span>
+          <div class="sit-title">Daimi nümayəndəlik 90 gün testi</div>
+          <div class="sit-subtitle">İngilis şirkəti Bakıda 8 aylıq tikinti layihəsi üçün mühəndis göndərir. Daimi nümayəndəlik yarandı mı?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>Qeyri-rezidentin Azərbaycanda sahibkarlıq fəaliyyəti üçün "yer" yarananda — yəni <b>12 ay ərzində 90+ gün</b> bilavasitə və ya müvəkkil vasitəsilə sahibkarlıq etdikdə — <b>daimi nümayəndəlik</b> statusu yaranır. Bu, qeyri-rezidenti <b>rezident kimi</b> vergiyə cəlb edir.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.19.1</span>
+                <span class="sit-art">m.19.4</span>
+                <span class="sit-art">m.104.2</span>
+                <span class="sit-art">m.13.2.5</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>8 ay = 240 gün → 90 günü keçir → <b>daimi nümayəndəlik yarandı</b>.</li>
+                <li>İngilis şirkəti Azərbaycanda <b>vergi uçotuna alınmalıdır</b>.</li>
+                <li>Daimi nümayəndəliyin gəliri — <b>20% mənfəət vergisi</b> (rezident kimi).</li>
+                <li>Xalis mənfəəti baş şirkətə köçürəndə <b>əlavə 10%</b> tutulur (m.104.2 dividend kimi).</li>
+                <li>Yəni effektiv yük: 20% + (80% × 10%) = <b>28%</b>.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> 90 gün <b>fiziki şəxsin olduğu müddət</b> deyil — <b>sahibkarlıq fəaliyyətinin müddətidir</b>. Müxtəlif işçiləri növbə ilə göndərmək də toplanır. m.19.4-də süni "ayrı müqavilə" tələsindən qoruyur — eyni layihə üzrə ardıcıl müqavilələr birləşdirilir.</div>
+            <div class="sit-trap"><b>Sazişlər:</b> 90 gün universal qayda deyil. İkiqat vergiləşdirmə sazişində (məs. Türkiyə, Birləşmiş Krallıq, Rusiya ilə) müddət fərqli ola bilər — adətən 6 ay və ya 12 ay tikinti üçün.</div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="subj">
+          <span class="sit-cat subj">Subyekt · 3/15</span>
+          <div class="sit-title">Filial vs törəmə cəmiyyət fərqi</div>
+          <div class="sit-subtitle">Xarici şirkət Azərbaycanda fəaliyyət açır — filial qursun, yoxsa törəmə MMC?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>İki seçimin fərqi</h4>
+              <p><b>Filial</b> — qeyri-rezidentin yerli "qoludur", ayrı hüquqi şəxs DEYIL. Vergi məqsədləri üçün <b>daimi nümayəndəlik</b> sayılır. Borca görə baş şirkət cavabdehdir.</p>
+              <p><b>Törəmə cəmiyyət</b> — ayrı hüquqi şəxsdir (məs. MMC). Azərbaycan rezidenti sayılır. Borca görə yalnız nizamnamə kapitalı qədər cavabdeh.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.13.2.6</span>
+                <span class="sit-art">m.19</span>
+                <span class="sit-art">m.104</span>
+                <span class="sit-art">Mülki Məcəllə m.62</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Vergi müqayisəsi</h4>
+              <ul>
+                <li><b>Filial:</b> 20% mənfəət + xalis mənfəətin köçürülməsində 10% (m.104.2). Effektiv ~28%.</li>
+                <li><b>Törəmə MMC:</b> 20% mənfəət + dividend ödəyəndə 10% (m.122). Effektiv ~28%.</li>
+                <li>Vergi yükü <b>oxşardır</b>, fərq <b>hüquqi məsuliyyət</b> və <b>idarəetmə</b> sahəsindədir.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Vacib qayda (m.104.2):</b> filial xalis mənfəəti baş şirkətə köçürəndə "köçürmə" özü vergi obyektidir. Mənfəət vergi sonrası 80% ölmüş, ondan 10% də alınır. Köçürmədən imtina etsə (mənfəəti yenidən investisiya edirsə), bu 10% düşür.</div>
+            <div class="sit-trap"><b>Nümayəndəlik fərqi:</b> "nümayəndəlik" (representative office) sahibkarlıq fəaliyyəti aparmır — yalnız təmsiletmə, marketinq. Vergi öhdəliyi yoxdur (sahibkarlıq olmadığı üçün), amma muzdlu işçilər varsa, onların gəlirindən vergi tutulur.</div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="subj">
+          <span class="sit-cat subj">Subyekt · 4/15</span>
+          <div class="sit-title">Rezidentlik il ortasında dəyişir</div>
+          <div class="sit-subtitle">Dayı 1 yanvar - 30 iyun (181 gün) Azərbaycanda, sonra Türkiyəyə köçür və orada qalır. Rezidentmi?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>Birinci test (m.13.2.5.1) — <b>təqvim ilində 182+ gün</b>. Dayı 181 gün — keçmir. İkinci ardıcıl meyarlara baxılır: dövlət xidməti, daimi yaşayış yeri, həyati mənafelərin mərkəzi, adətən yaşadığı yer, vətəndaşlıq.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.13.2.5.1</span>
+                <span class="sit-art">m.13.2.5.2</span>
+                <span class="sit-art">m.13.2.5.3</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>Hər iki ölkədə 182+ gün yoxsa, <b>ardıcıllıqla</b> baxılır.</li>
+                <li>Daimi yaşayış yeri Azərbaycandadırsa → rezident.</li>
+                <li>Yoxsa, "həyati mənafelərin mərkəzi" (ailə, iş, əmlak) → rezident.</li>
+                <li>Yoxsa, "adətən yaşadığı yer" → rezident.</li>
+                <li>Yoxsa, Azərbaycan vətəndaşıdır → rezident.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Mühüm qayda (m.13.2.5.4):</b> Fiziki şəxs ölkədə qaldığı son gündən etibarən ilin sonuna qədər <b>qeyri-rezident</b> sayılır, <b>ŞƏRTLƏ Kİ</b> növbəti vergi ilində də qeyri-rezident olsun. Yəni "yarım il rezident, yarım il qeyri-rezident" mümkündür.</div>
+            <div class="sit-trap"><b>İkiqat vergiləşdirmə:</b> Türkiyə ilə Azərbaycanın sazişi var. Dayı eyni gəlir üzrə iki dəfə vergi verməyəcək — sazişə əsasən bir ölkəyə yığılır.</div>
+          </div>
+        </div>
+
+        <!-- ========= MUZDLU İŞ (3) ========= -->
+
+        <div class="sit-card" data-cat="work">
+          <span class="sit-cat work">Muzdlu iş · 5/15</span>
+          <div class="sit-title">İkinci iş yeri — güzəştlər yoxdur</div>
+          <div class="sit-subtitle">Dayı əsas iş yerində 1 800 AZN alır (200 AZN güzəşt var), həm də başqa şirkətdə qismən vaxtla 600 AZN əlavə işləyir. İkinci iş yerində güzəşt varmı?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>m.102.1.6, m.102.2/3/4 güzəştləri <b>yalnız əsas iş yerində</b> tətbiq olunur — yəni əmək kitabçası saxlanılan yerdə. İkinci iş yerində vergi <b>tam dərəcə ilə</b> tutulur, güzəşt yoxdur.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1.6</span>
+                <span class="sit-art">m.101.1</span>
+                <span class="sit-art">m.13.2.34</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>Əsas iş yeri (1 800 AZN): 200 AZN güzəşt → (1 800 − 200) × 3% = <b>48 AZN</b> vergi.</li>
+                <li>İkinci iş yeri (600 AZN): güzəşt YOX → 600 × 3% = <b>18 AZN</b> vergi.</li>
+                <li>Ümumi aylıq vergi: 48 + 18 = <b>66 AZN</b>.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> İki yerdə də əmək kitabçası saxlamaq qanunsuzdur. İkinci iş yeri <b>"yarımstavka" və ya əməkdaşlıq müqaviləsi</b> ilə olmalıdır. Vergi orqanı iki yerdə də əsas işçi statusu görsə, məsələlər çıxa bilər.</div>
+            <div class="sit-trap"><b>DSMF dərəcəsi:</b> əsas iş yerində 3%/10% pilləli, ikinci iş yerində də eyni dərəcələrlə tutulur. Yəni "ikinci iş yerində DSMF azdır" yanlış inancdır.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="maas">→ Maaş kalkulyatoru</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="work">
+          <span class="sit-cat work">Muzdlu iş · 6/15</span>
+          <div class="sit-title">Şəhid statusu — 800/400/100 fərqi</div>
+          <div class="sit-subtitle">Üç qardaş — hamısı şəhid övladı. Biri rəsmi statusunu götürüb, biri götürməyib, biri 20 Yanvar şəhid ailəsidir. Hər biri nə qədər güzəşt alır?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>"Şəhid övladı" kateqoriyasında <b>3 ayrı güzəşt</b> var, ŞƏRT və MƏBLƏĞ fərqlidir:</p>
+              <ul>
+                <li><b>m.102.1-1 (2023-dən, 800 AZN/ay):</b> rəsmi şəhid ailəsi <b>statusu</b> olan valideyn/ər-arvad/övlad — toplama qaydasında.</li>
+                <li><b>m.102.2.5 (köhnə, 400 AZN/ay):</b> "həlak olmuş döyüşçünün" dul ər-arvadı və övladları (status sənədi olmayan) — m.102.7 qrupunda.</li>
+                <li><b>m.102.4 (100 AZN/ay):</b> 20 Yanvar şəhid valideyni/dul/övladı — m.102.7 qrupunda.</li>
+              </ul>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1-1</span>
+                <span class="sit-art">m.102.2.5</span>
+                <span class="sit-art">m.102.4</span>
+                <span class="sit-art">m.102.7</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll (illik güzəşt)</h4>
+              <ul>
+                <li>Statuslu qardaş: 800 × 12 = <b>9 600 AZN/il</b></li>
+                <li>Statussuz qardaş: 400 × 12 = <b>4 800 AZN/il</b></li>
+                <li>20 Yanvar qardaşı: 100 × 12 = <b>1 200 AZN/il</b></li>
+              </ul>
+              <p>Fərq <b>8x</b>-dur. Status sənədi həyati əhəmiyyətlidir.</p>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> İnsan "şəhid övladıyam" deyə bilər, amma vergi sənədsiz işləmir. Status sənədi Əmək və Əhalinin Sosial Müdafiə Nazirliyindən alınır (NK 4 nömrəli qərarı).</div>
+            <div class="sit-trap"><b>Toplama vs ən böyüyü:</b> m.102.1-1 toplama qaydasındadır, başqa güzəştlərlə yığılır. m.102.2.5 və m.102.4 m.102.7 qrupundadır — başqa 400/200/100-lərlə rəqabətdə, ən böyüyü götürülür.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="azad">→ Azadolmalar modulu</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="work">
+          <span class="sit-cat work">Muzdlu iş · 7/15</span>
+          <div class="sit-title">Hədiyyə + təhsil + birdəfəlik üçlüyü</div>
+          <div class="sit-subtitle">İşəgötürən dayıya il ərzində: 1 500 AZN hədiyyə, 1 200 AZN təhsil yardımı, 800 AZN birdəfəlik müavinət verir. Cəm 3 500 — nə qədəri azaddır?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>m.102.1.3.1 — hədiyyə, təhsil yardımı və birdəfəlik müavinət <b>ortaq tavan paylayır: 2 500 AZN/il</b>. Üçü ayrı-ayrı 2 500 AZN deyil — üçü bir qutudadır.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1.3.1</span>
+                <span class="sit-art">m.98.2.4</span>
+                <span class="sit-art">m.101</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>Cəm: 1 500 + 1 200 + 800 = <b>3 500 AZN</b></li>
+                <li>Tavan: 2 500 AZN → <b>2 500 azaddır</b></li>
+                <li>Vergiyə cəlb: 3 500 − 2 500 = <b>1 000 AZN</b></li>
+                <li>Bu 1 000 AZN illik muzdlu iş gəlirinə əlavə olunur (m.98), gəlir vergisi pilləli dərəcələrlə hesablanır.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> Köhnə mənbələrdə "1 000 AZN tavan" yazılır. <b>2024-cü il dəyişikliyi ilə tavan 2 500-ə qaldırıldı</b> (audit.gov.az təsdiqləyir). Köhnə kitablardan oxumayın.</div>
+            <div class="sit-trap"><b>Daxildir, daxil deyil:</b> Hədiyyə "ayrı-ayrı pul" deyil — illik muzdlu iş gəlirinin <b>tərkibinə daxildir</b> (m.98.2.4). İşəgötürən hədiyyə verəndə bu məbləğ gəlirə əlavə olunur, sonra m.102.1.3.1 ilə azad çıxılır.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="azad">→ Azadolmalar modulu</a></div>
+          </div>
+        </div>
+
+        <!-- ========= SAHİBKAR (3) ========= -->
+
+        <div class="sit-card" data-cat="ent">
+          <span class="sit-cat ent">Sahibkar · 8/15</span>
+          <div class="sit-title">Mikro → Kiçik keçidi və 75% güzəşti seçimi</div>
+          <div class="sit-subtitle">Dayı 3 ildir mikro sahibkardır, 3 işçisi var. İndi qərar verməlidir: 75% güzəştini istifadə etsin (indi az vergi ödəsin), yoxsa istifadə etməsin (kiçik sahibkara keçəndə mükafat alsın)?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>m.102.1.30 iki güzəşt verir, amma <b>bir-birinə alternativ</b>dir:</p>
+              <ul>
+                <li><b>İndiki güzəşt:</b> 3+ işçi və DSMF borcu yoxdursa, sahibkarlıq gəlirinin 75%-i azaddır (effektiv 5%).</li>
+                <li><b>Keçid mükafatı:</b> İstifadə etmədikdə, kiçik sahibkara keçəndə son 3 ilin gəlir vergisinin 75%-i sonrakı vergilərdən çıxılır.</li>
+              </ul>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1.30</span>
+                <span class="sit-art">NK 556 (2018)</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll — hesablama nümunəsi</h4>
+              <p>Tutaq ki, dayının illik mənfəəti 50 000 AZN, 3 il davam edir, sonra kiçik kateqoriyaya keçir.</p>
+              <ul>
+                <li><b>Variant A (75% istifadə):</b> Hər il (50 000 × 25%) × 20% = 2 500 AZN vergi. 3 ildə 7 500 AZN.</li>
+                <li><b>Variant B (istifadə etmir, mükafat alır):</b> Hər il 50 000 × 20% = 10 000 AZN. 3 ildə 30 000 AZN. Mükafat: 30 000 × 75% = 22 500 AZN sonrakı vergilərdən çıxılır.</li>
+                <li>Variant A: 7 500 ödədi, qurtardı.</li>
+                <li>Variant B: 30 000 ödədi, 22 500 geri aldı = effektiv 7 500.</li>
+                <li><b>Nəticə:</b> rəqəm baxımından <b>eyni</b>. Lakin Variant B-də pul 3 il dövlətdə qalır (likvidlik itkisi), sonradan istifadə edə bilmək riski var.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Praktiki tövsiyə:</b> Variant A daha yaxşıdır — pul indi cibindədir. Variant B yalnız "kiçik sahibkara keçməyə əmin olduğun" halda mənalıdır.</div>
+            <div class="sit-trap"><b>Müddət:</b> Mükafat 3 ilə bağlıdır. Mikro olduğun 3 ildən artıq müddət hesablanmır. Yəni "10 il mikro qaldım, sonra mükafat alacam" yox — yalnız son 3 il sayılır.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="ferdi">→ Fərdi sahibkar modulu</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="ent">
+          <span class="sit-cat ent">Sahibkar · 9/15</span>
+          <div class="sit-title">POS əmsalı + iaşə özəlliyi qarışdığında</div>
+          <div class="sit-subtitle">Restoran: illik dövriyyə 350 000 AZN, hamısı əhaliyə (B2B yox). 200 000 nağd, 150 000 POS. Sadələşdirilmiş qala bilərmi?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>İki qayda eyni vaxtda işləyir:</p>
+              <ul>
+                <li><b>m.218.1-1</b> — POS-terminal nağdsız 0,5 əmsalı (yalnız pərakəndə/əhaliyə xidmət). 200 000 + (150 000 × 0,5) = <b>275 000</b>.</li>
+                <li><b>m.218.1.2</b> — iaşə sahəsi 200 000-i keçsə də sadələşdirilmiş qala bilər (seçim hüququ).</li>
+              </ul>
+              <p>İki qayda <b>ziddiyyət təşkil etmir</b>, paralel işləyir. Tənzimlənmiş dövriyyə 200 000-i keçir, amma iaşə sahəsi olduğu üçün sadələşdirilmiş hüquq qalır.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.218.1-1</span>
+                <span class="sit-art">m.218.1.2</span>
+                <span class="sit-art">m.220.1</span>
+                <span class="sit-art">m.220.1-1</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll — sadələşdirilmiş hesablama</h4>
+              <ul>
+                <li>Nağd əhaliyə: 200 000 × 8% = <b>16 000 AZN</b></li>
+                <li>POS əhaliyə: 150 000 × 6% = <b>9 000 AZN</b> (2026-2028 müddətinə)</li>
+                <li>Cəmi: <b>25 000 AZN illik</b></li>
+              </ul>
+              <p>Müqayisə: əgər iaşə hüququndan imtina edib ƏDV qeydiyyatına düşsə, ƏDV 18% (50 760 AZN) + mənfəət vergisi 20% (mənfəətdən) — bu, çox yüksək olur.</p>
+            </div>
+            <div class="sit-trap"><b>Tələ:</b> İaşə hüququ <b>seçimdir</b>, məcburi deyil. Vergi orqanına yazılı müraciət lazımdır. Müraciət etmədikdə avtomatik ƏDV qeydiyyatına salınırsan.</div>
+            <div class="sit-trap"><b>POS əmsalı şərti:</b> Yalnız <b>pərakəndə ticarət</b> və <b>uçotda olmayan şəxslərə xidmət</b> üçün. B2B (uçotda olan şirkətlərə) — əmsal yoxdur, tam dəyərdə hesablanır.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="ferdi">→ Fərdi sahibkar modulu</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="ent">
+          <span class="sit-cat ent">Sahibkar · 10/15</span>
+          <div class="sit-title">Fərdi sahibkar + muzdlu iş eyni şəxsdə</div>
+          <div class="sit-subtitle">Dayı bir şirkətdə 1 500 AZN/ay muzdlu işçi, eyni zamanda öz adına IT xidməti göstərir, illik 30 000 AZN qazanır. Necə vergilənir?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>Bu, <b>iki ayrı vergi subyekti</b> deyil — eyni şəxs, amma <b>iki ayrı gəlir növü</b>. Hər biri öz qaydasıyla vergilənir, sonra illik bəyannamədə birləşir.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.101</span>
+                <span class="sit-art">m.102.1.30-1</span>
+                <span class="sit-art">m.102.9</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li><b>Muzdlu iş hissəsi:</b> 1 500 × 12 = 18 000 AZN. m.102.1.6 güzəştləri tətbiq olunur (200 aylıq + 2 400 illik).</li>
+                <li><b>Sahibkar hissəsi:</b> 30 000 AZN IT xidməti — azad peşə (m.102.1.30-1). 45 000 AZN həddi keçmir → <b>75% azadolma var</b>.</li>
+                <li>Sahibkar vergisi: (30 000 × 25%) × 20% = <b>1 500 AZN illik</b> (effektiv 5%).</li>
+                <li>İki hissə bir-birinə təsir etmir, ayrı-ayrı bəyannamədə göstərilir.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>m.102.9 qarışıq fəaliyyət qaydası:</b> Əgər sahibkar həm azad peşə, həm başqa fəaliyyət edirsə, 75% güzəşti yalnız azad peşə gəliri ümumi gəlirin <b>50%-dən çox</b> olduqda işləyir. Burada IT 100% olduğu üçün problem yoxdur.</div>
+            <div class="sit-trap"><b>Sahibkar DSMF və İTS:</b> Sahibkar olmaq əlavə öhdəliklər gətirir. Aylıq sabit DSMF (2026-dan 2% qaydası), İTS 16 AZN. Bunlar muzdlu iş DSMF-indən fərqlidir.</div>
+            <div class="sit-trap"><b>İkili uçot:</b> Muzdlu işçi statusu işəgötürənin əmək kitabçası ilə təsdiq olunur. Sahibkar statusu VÖEN ilə. İki sənəd var, qarışdırma.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="maas">→ Maaş kalkulyatoru</a> <a class="sit-link" data-page="ferdi">→ Fərdi sahibkar</a></div>
+          </div>
+        </div>
+
+        <!-- ========= PASSİV GƏLİR (2) ========= -->
+
+        <div class="sit-card" data-cat="pass">
+          <span class="sit-cat pass">Passiv · 11/15</span>
+          <div class="sit-title">Bank depoziti — 2 400 AZN azadolması</div>
+          <div class="sit-subtitle">Dayının bankda 50 000 AZN depoziti var, illik 8% (4 000 AZN faiz). Vergi neçə?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>m.102.1.22 (2023-dən) bank depoziti faizinə <b>aylıq 200 AZN (illik 2 400 AZN)</b> güzəşt verir. Bu hədd aşıldıqda qalan hissədən 10% mənbədə tutulur.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1.22</span>
+                <span class="sit-art">m.123</span>
+                <span class="sit-art">m.150.1.5</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>Faiz: 4 000 AZN</li>
+                <li>Azadolma: 2 400 AZN</li>
+                <li>Vergiyə cəlb: 4 000 − 2 400 = <b>1 600 AZN</b></li>
+                <li>Vergi: 1 600 × 10% = <b>160 AZN illik</b></li>
+                <li>Bank özü tutur büdcəyə köçürür (m.150.1.5). Dayının heç bir bəyannamə öhdəliyi yoxdur.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Yalnız bank depoziti:</b> Bu azadolma <b>yalnız bank əmanəti</b> üçündür. Özəl borc faizi (fiziki şəxsdən fiziki şəxsə) bu güzəştə tabe deyil — tam 10% tutulur.</div>
+            <div class="sit-trap"><b>Çoxlu hesab:</b> Eyni şəxsin bir neçə bankda hesabı varsa, hər birində ayrı hesablamır. Hədd <b>fiziki şəxs üzrə cəmidir</b>. Bank özü hesablayanda yalnız öz faizini bilir — fərq ola bilər. Bəyannamə üzrə birləşdirmə tələb olunur, əgər ümumi 2 400-ü keçirsə.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="diger">→ Digər gəlir növləri</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="pass">
+          <span class="sit-cat pass">Passiv · 12/15</span>
+          <div class="sit-title">İcarə — "kim götürür" testi</div>
+          <div class="sit-subtitle">Dayının iki kirayəçisi var: birinə (şirkət) ofis verib, birinə (adi adam) mənzil. Vergiləri kim tutur, necə?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>İcarə vergisi <b>icarə alan tərəfin statusuna görə</b> fərqli işləyir:</p>
+              <ul>
+                <li><b>Şirkət/fərdi sahibkar (vergi ödəyicisi) alır:</b> ödəmə anında 14%-i mənbədə tutur, büdcəyə köçürür.</li>
+                <li><b>Adi fiziki şəxs alır:</b> tutma yoxdur, icarəyə verən özü uçota durur və vergini ödəyir.</li>
+              </ul>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.124.1</span>
+                <span class="sit-art">m.150.1.6</span>
+                <span class="sit-art">m.99.3</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll — iki ayrı hesablama</h4>
+              <ul>
+                <li><b>Ofis (şirkətə, aylıq 1 500 AZN):</b> şirkət hər ay 1 500 × 14% = 210 AZN tutur, büdcəyə köçürür. Dayı əlinə 1 290 AZN alır, başqa heç nə etmir.</li>
+                <li><b>Mənzil (adi adama, aylıq 800 AZN):</b> dayı vergi orqanına gedir, uçota durur, hər il 800 × 12 × 10% = 960 AZN vergi ödəyir özü (yaşayış-fiziki şəxs qaydası → 10%).</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Dərəcə fərqi:</b> Qeyri-yaşayış (ofis) → 14%. Yaşayış (mənzil), fiziki-fiziki → 10%. İcarə alan şirkətdirsə, mənzil də 14% olur.</div>
+            <div class="sit-trap"><b>Uçot məcburidir:</b> Dayı mənzili kirayə verir, amma uçotda durmasa, vergi qaçırma sayılır. Vergi orqanı bunu çoxlu üsulla aşkar edir: kommunal sənədlər, kirayəçinin VÖEN sorğusu, qonşu məlumatları, bank köçürmələri.</div>
+            <div class="sit-trap"><b>"Sahibkarlıq" həddi:</b> Çoxlu mənzil (5+) icarəyə verən şəxs <b>sahibkarlıq fəaliyyəti</b> sayılır. Sadə fiziki şəxs rejimindən sahibkar rejiminə keçməlidir.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="diger">→ Digər gəlir növləri</a></div>
+          </div>
+        </div>
+
+        <!-- ========= ƏMLAK (2) ========= -->
+
+        <div class="sit-card" data-cat="prop">
+          <span class="sit-cat prop">Əmlak · 13/15</span>
+          <div class="sit-title">Daşınmaz satış — 30 m² + 5 il qaydası</div>
+          <div class="sit-subtitle">Dayı 100 m² mənzili satır, Bakı zona 2 (3,0 əmsal). Qeydiyyatda 6 ildir. Vergi neçə?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>Yaşayış satışında iki azadolma var:</p>
+              <ul>
+                <li><b>İlk 30 m²</b> (m.218.4.1) — sahə vergisindən azaddır.</li>
+                <li><b>5 il qeydiyyat qaydası</b> — şəxs həmin mənzildə 5+ il qeydiyyatda olubsa, tam azaddır.</li>
+              </ul>
+              <p>Yalnız ikincisi tətbiq olunsa, vergi sıfır olur. Yalnız birincisi tətbiq olunsa, qalan sahədən hesablanır.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.218.4</span>
+                <span class="sit-art">m.218.4.1</span>
+                <span class="sit-art">m.220.4</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li>6 il qeydiyyatdadır → <b>tam azaddır</b>, vergi <b>0 AZN</b>.</li>
+                <li>Əgər 4 il qeydiyyatda olsaydı: (100 − 30) × 15 × 3,0 = <b>3 150 AZN</b>.</li>
+                <li>Notarius vergini sövdələşmə anında tutur, gəlir vergisi yoxdur.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Qeydiyyat ≠ mülkiyyət:</b> 5 il "qeydiyyat" — şəxsiyyət vəsiqəsindəki ünvanda olduğu müddətdir. "Mənzili 10 il əvvəl aldım" bunu vermir — şəxs orada qeydiyyatda olmalıdır.</div>
+            <div class="sit-trap"><b>Qeyri-yaşayışda 5 il yoxdur:</b> Ofis, mağaza satışında bu qayda işləmir — hər zaman vergi var, üstəlik 1,5 əmsalı.</div>
+            <div class="sit-trap"><b>Satış qiyməti əhəmiyyəti yoxdur:</b> Vergi m²-dən hesablanır, satış qiymətindən deyil. 50 000-ə də satsan, 500 000-ə də — eyni vergi.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="emlak-satis">→ Daşınmaz əmlak satışı modulu</a></div>
+          </div>
+        </div>
+
+        <div class="sit-card" data-cat="prop">
+          <span class="sit-cat prop">Əmlak · 14/15</span>
+          <div class="sit-title">Miras — ailə vs digər şəxs</div>
+          <div class="sit-subtitle">Dayı iki miras alır: anasından 50 000 AZN, qonşu dostundan 25 000 AZN. Vergi nə qədər?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz</h4>
+              <p>Miras qaydası ikilidir:</p>
+              <ul>
+                <li><b>Ailə üzvündən (m.102.1.3.2):</b> <b>tam azaddır</b>, məhdudiyyət yoxdur.</li>
+                <li><b>Qeyri-ailə üzvündən (m.102.1.3.1):</b> 20 000 AZN-ə qədər azaddır, qalanı vergiyə cəlb olunur.</li>
+              </ul>
+              <p>"Ailə üzvü" anlayışı m.13.2.7-də sayılır: ər-arvad, valideyn, övlad, qardaş-bacı, baba-nənə, nəvə, kürəkən-gəlin, valideynin bacı-qardaşı.</p>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.102.1.3.1</span>
+                <span class="sit-art">m.102.1.3.2</span>
+                <span class="sit-art">m.13.2.7</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll</h4>
+              <ul>
+                <li><b>Anadan 50 000 AZN:</b> ana m.13.2.7 ailə üzvüdür → <b>tam azad</b>, vergi 0.</li>
+                <li><b>Qonşudan 25 000 AZN:</b> 20 000 azad, qalan 5 000 vergiyə cəlb olunur (gəlir vergisi pilləli).</li>
+                <li>Dayı 5 000 AZN əlavə gəlir göstərir illik bəyannamədə.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>"Ailə üzvü" siyahısı qapalıdır:</b> Əmi/bibi öz adlarına yoxdur — onlar "valideynin bacı-qardaşı" sayılırlar (deməli azad). Amma qaynanagil, baldız, yengə yoxdur — bunlar ailə üzvü deyil, 20 000 hədli qayda işləyir.</div>
+            <div class="sit-trap"><b>Şəhid ailəsi əlavəsi (m.102.1.3.3):</b> Şəhid ailələri üçün <b>əlavə 20 000 AZN</b> maddi yardım üzrə azadolma var — adi mirasdan ayrı.</div>
+            <div class="sit-trap"><b>Sənədlilik:</b> Miras notarius hüzurunda rəsmiləşdirilməsə, vergi orqanı bunu "bağışlanan əmlak" sayır — şərtlər dəyişə bilər.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="azad">→ Azadolmalar modulu</a></div>
+          </div>
+        </div>
+
+        <!-- ========= OLİMPİADA (1) ========= -->
+
+        <div class="sit-card" data-cat="olymp">
+          <span class="sit-cat olymp">Olimpiada · 15/15</span>
+          <div class="sit-title">Çoxtərəfli kazus — status + sahibkar + passiv</div>
+          <div class="sit-subtitle">Şəhid statuslu dayı: 1 800 AZN/ay muzdlu iş, IT sahibkarlığından 35 000 AZN illik, bankda 60 000 AZN depoziti (8% faiz = 4 800 AZN), ofisi şirkətə icarəyə verir (1 000 AZN/ay). İllik bütün vergi yükü?</div>
+          <div class="sit-body">
+            <div class="sit-section">
+              <h4>Hüquqi diaqnoz — 4 ayrı gəlir kanalı</h4>
+              <ul>
+                <li><b>Muzdlu iş</b> — m.101 + m.102 güzəştləri (şəhid statusu daxil)</li>
+                <li><b>IT sahibkarlığı</b> — m.102.1.30-1 (azad peşə 75% güzəşti)</li>
+                <li><b>Bank faizi</b> — m.123 + m.102.1.22 azadolması</li>
+                <li><b>İcarə</b> — m.124.1, şirkət mənbədə tutur</li>
+              </ul>
+            </div>
+            <div class="sit-section">
+              <h4>Tətbiq olunan bütün maddələr</h4>
+              <div class="sit-articles">
+                <span class="sit-art">m.101.1</span>
+                <span class="sit-art">m.102.1.6</span>
+                <span class="sit-art">m.102.1-1</span>
+                <span class="sit-art">m.102.1.22</span>
+                <span class="sit-art">m.102.1.30-1</span>
+                <span class="sit-art">m.123</span>
+                <span class="sit-art">m.124.1</span>
+                <span class="sit-art">m.150</span>
+              </div>
+            </div>
+            <div class="sit-section">
+              <h4>Həll — addım-addım</h4>
+              <p><b>1. Muzdlu iş (illik 21 600 AZN):</b></p>
+              <ul>
+                <li>Azadolmalar: 200×12 + 2 400 + 800×12 (şəhid m.102.1-1) = 14 400 AZN</li>
+                <li>Vergiyə cəlb: 21 600 − 14 400 = 7 200 AZN</li>
+                <li>Vergi (Rejim A 2026): 7 200 × 3% = <b>216 AZN</b></li>
+              </ul>
+              <p><b>2. Sahibkar IT (35 000 AZN):</b></p>
+              <ul>
+                <li>45 000 hədd aşılmır → m.102.1.30-1 işləyir</li>
+                <li>Vergi: (35 000 × 25%) × 20% = <b>1 750 AZN</b></li>
+              </ul>
+              <p><b>3. Bank faizi (4 800 AZN):</b></p>
+              <ul>
+                <li>Azadolma: 2 400 AZN (m.102.1.22)</li>
+                <li>Vergiyə cəlb: 2 400 AZN</li>
+                <li>Vergi: 2 400 × 10% = <b>240 AZN</b> (bank tutur)</li>
+              </ul>
+              <p><b>4. İcarə (12 000 AZN illik):</b></p>
+              <ul>
+                <li>Şirkət mənbədə tutur</li>
+                <li>Vergi: 12 000 × 14% = <b>1 680 AZN</b></li>
+              </ul>
+              <p><b>YEKUN: 216 + 1 750 + 240 + 1 680 = 3 886 AZN illik vergi yükü</b></p>
+              <p>Ümumi gəlir: 21 600 + 35 000 + 4 800 + 12 000 = 73 400 AZN. Effektiv dərəcə: <b>5,3%</b>.</p>
+            </div>
+            <div class="sit-trap"><b>Olimpiada tələləri:</b>
+              <ul>
+                <li>Şəhid m.102.1-1 toplama qaydasındadır, m.102.1.6 ilə yığılır.</li>
+                <li>Sahibkar gəliri muzdlu iş gəliri ilə qarışdırılmır — ayrı hesablanır.</li>
+                <li>Bank faizində 2 400 hədd <b>fiziki şəxs üzrə cəmidir</b>, hər bank ayrı-ayrı yox.</li>
+                <li>Şirkətdən icarə alanda 14%-i şirkət tutur — dayı əlavə hesablama etmir.</li>
+              </ul>
+            </div>
+            <div class="sit-trap"><b>Əlavə öhdəliklər:</b> Sahibkar olduğu üçün DSMF (aylıq 60-400 arası, 2% qayda) və İTS (16 AZN/ay) də ödəyir. Bu, gəlir vergisindən kənardır.</div>
+            <div style="margin-top:12px"><a class="sit-link" data-page="maas">→ Maaş</a> <a class="sit-link" data-page="azad">→ Azadolmalar</a> <a class="sit-link" data-page="ferdi">→ Sahibkar</a> <a class="sit-link" data-page="diger">→ Passiv</a></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ KAZUS ============ -->
+    <section class="page" id="page-kazus"><div class="cs"><div class="icon">!</div><h3>Kazus mühərriki</h3><p>Çətin situasiya yazırsan, platforma müvafiq modulları çağırır, addım-addım həll qurur. Olimpiada üçün hazırlanır.</p></div></section>
+
+    <footer class="foot">
+      Mənbə: <a href="https://www.taxes.gov.az" target="_blank">taxes.gov.az</a> · <span id="footStamp">2026 cari rejim</span> · v0.2
+    </footer>
+
+  </main>
+</div>
+
+<script>
+/* ==================================================================
+   VERGİ DATA LAYI — TƏK HƏQİQƏT MƏNBƏYİ
+   Bütün dərəcələr, hədlər, əmsallar yalnız burada saxlanılır.
+   Qayda dəyişəndə YALNIZ bu obyekti redaktə et — məntiqə toxunma.
+   Yeni il gələndə köhnəni silmə, yeni blok əlavə et (məs. 2027:{...}).
+   ================================================================== */
+const VERGI = {
+  aktivIl: 2026,
+
+  2026: {
+    _sonYenilenme: '15.01.2026',
+    _qeyd: 'Yeni gəlir vergisi rejimi · sahibkar DSMF 2% · POS 0,5 əmsalı',
+    minAmekHaqqi: 400,
+
+    // ---- Maaş · Rejim A (özəl, qeyri-neft-qaz) ----
+    maasA: {
+      gv:   { azad:200, t1:{limit:2500,rate:0.03}, t2:{limit:8000,base:75,rate:0.10}, t3:{base:625,rate:0.14} },
+      dsmf: { t1:{limit:200,rate:0.03}, t2:{limit:8000,base:6,rate:0.10}, t3:{base:786,rate:0.10} },
+      issizlik: 0.005,
+      its:  { t1:{limit:2500,rate:0.02}, t2:{rate:0.005} }
+    },
+    // ---- Maaş · Rejim B (dövlət, neft-qaz) ----
+    maasB: {
+      gv:   { azad:200, t1:{limit:2500,rate:0.14}, t2:{base:350,rate:0.25} },
+      dsmf: 0.03,
+      issizlik: 0.005,
+      its:  { t1:{limit:8000,rate:0.02}, t2:{rate:0.005} }
+    },
+
+    // ---- Fərdi sahibkar ----
+    sahibkar: {
+      menfeetVergisi: 0.20,
+      sadelesdirilmis: 0.02,
+      sadeHedd: 200000,
+      posEmsali: 0.5,
+      katDovriyye: { mikro:200000, kicik:3000000, orta:30000000 },
+      katIsci:     { mikro:10, kicik:50, orta:250 },
+      iase: { pos:0.06, naghd:0.08, b2b:0.08 },
+      guzest75: { azadPeseHedd:45000, mikroMinIsci:3, qalanFaiz:0.25, vergiFaizi:0.20 }
+    },
+
+    // ---- Sahibkar DSMF / İTS (2026 yeni qayda) ----
+    sahibkarSosial: { dsmfFaiz:0.02, dsmfMin:60, dsmfMax:400, itsSabit:16 },
+
+    // ---- ƏDV ----
+    edv: { derece:18, kesr:18/118 },
+
+    // ---- Mikro→Kiçik keçid mükafatı ----
+    kecid: { qaytarmaFaizi:0.75 },
+
+    // ---- Digər gəlir növləri (passiv) ----
+    diger: {
+      icareQeyriYasayis:0.14,  // ofis/qeyri-yaşayış icarəsi
+      kirayeYasayis:0.10,      // yaşayış kirayəsi (fiziki→fiziki, m.124.1)
+      dividend:0.10,
+      royalti:0.14,
+      bankFaiz:0.10, bankFaizAzad:2400,  // m.102.1.22
+      ozelFaiz:0.10
+    },
+
+    // ---- Daşınmaz əmlak satışı ----
+    emlak: { bazaDerece:15, yasayisAzadM2:30, qeyriEmsali:1.5, qeydiyyatIl:5 },
+
+    // ---- Azadolmalar (m.102) ----
+    azad: {
+      aylik:200,       aylikHedd:2500,
+      illik:2400,      illikHedd:30000,
+      hediyyeTavan:2500,
+      mualiceDaxil:10000, mualiceXaric:50000,
+      mirasQeyriAile:20000,
+      sahidStatus:800,
+      grup102_2:400, grup102_3:200, grup102_4:100,
+      himaye:50
+    }
+  }
+};
+/* Qısa keçid: Y() həmişə aktiv ilin qaydalarını qaytarır */
+const Y = () => VERGI[VERGI.aktivIl];
+
+/* ============ NAVIGATION ============ */
+const navItems=document.querySelectorAll('.nav-item');
+const pages=document.querySelectorAll('.page');
+function goTo(pageId){
+  pages.forEach(p=>p.classList.toggle('active',p.id==='page-'+pageId));
+  navItems.forEach(n=>n.classList.toggle('active',n.dataset.page===pageId));
+  document.getElementById('sidebar').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navItems.forEach(n=>n.addEventListener('click',()=>goTo(n.dataset.page)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.go)));
+document.getElementById('menuBtn')?.addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+
+/* ============ SİTUASİYA KARTOTECA ============ */
+// Kart açma-bağlama
+document.querySelectorAll('.sit-card').forEach(card=>{
+  card.addEventListener('click', e=>{
+    // Əgər link klikləndisə, kartı açma — link öz işini görsün
+    if(e.target.closest('.sit-link')) return;
+    card.classList.toggle('open');
+  });
+});
+
+// Filter düymələri
+document.querySelectorAll('#sitFilter button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#sitFilter button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const cat = btn.dataset.cat;
+    document.querySelectorAll('.sit-card').forEach(card=>{
+      const show = cat === 'all' || card.dataset.cat === cat;
+      card.style.display = show ? '' : 'none';
+    });
+  });
+});
+
+// Sit-link → modula keç
+document.querySelectorAll('.sit-link').forEach(link=>{
+  link.addEventListener('click', e=>{
+    e.stopPropagation();
+    e.preventDefault();
+    goTo(link.dataset.page);
+  });
+});
+
+// "Hamısını gör →" linkləri (typical-sit bölmələrində)
+document.querySelectorAll('.typical-sit-all').forEach(link=>{
+  link.addEventListener('click', e=>{
+    e.preventDefault();
+    goTo(link.dataset.page);
+  });
+});
+
+const fmt=n=>n.toLocaleString('az-AZ',{maximumFractionDigits:2,minimumFractionDigits:2});
+
+/* ============ MAAŞ KALKULYATORU ============ */
+const pct=r=>(r*100).toString().replace('.',',');  // 0.03 → "3", 0.005 → "0,5"
+function calcA(g){
+  const c=Y().maasA;
+  let gv=0,gvF='';
+  if(g<=c.gv.t1.limit){const base=Math.max(0,g-c.gv.azad);gv=base*c.gv.t1.rate;gvF=`(${g} − ${c.gv.azad}) × ${pct(c.gv.t1.rate)}% = ${gv.toFixed(2)}`;}
+  else if(g<=c.gv.t2.limit){gv=c.gv.t2.base+(g-c.gv.t1.limit)*c.gv.t2.rate;gvF=`${c.gv.t2.base} + (${g}−${c.gv.t1.limit}) × ${pct(c.gv.t2.rate)}% = ${gv.toFixed(2)}`;}
+  else{gv=c.gv.t3.base+(g-c.gv.t2.limit)*c.gv.t3.rate;gvF=`${c.gv.t3.base} + (${g}−${c.gv.t2.limit}) × ${pct(c.gv.t3.rate)}% = ${gv.toFixed(2)}`;}
+  let sb=0,sbF='';
+  if(g<=c.dsmf.t1.limit){sb=g*c.dsmf.t1.rate;sbF=`${g} × ${pct(c.dsmf.t1.rate)}% = ${sb.toFixed(2)}`;}
+  else if(g<=c.dsmf.t2.limit){sb=c.dsmf.t2.base+(g-c.dsmf.t1.limit)*c.dsmf.t2.rate;sbF=`${c.dsmf.t2.base} + (${g}−${c.dsmf.t1.limit}) × ${pct(c.dsmf.t2.rate)}% = ${sb.toFixed(2)}`;}
+  else{sb=c.dsmf.t3.base+(g-c.dsmf.t2.limit)*c.dsmf.t3.rate;sbF=`${c.dsmf.t3.base} + (${g}−${c.dsmf.t2.limit}) × ${pct(c.dsmf.t3.rate)}% = ${sb.toFixed(2)}`;}
+  const is=g*c.issizlik,isF=`${g} × ${pct(c.issizlik)}% = ${is.toFixed(2)}`;
+  let it=0,itF='';
+  if(g<=c.its.t1.limit){it=g*c.its.t1.rate;itF=`${g} × ${pct(c.its.t1.rate)}% = ${it.toFixed(2)}`;}
+  else{it=c.its.t1.limit*c.its.t1.rate+(g-c.its.t1.limit)*c.its.t2.rate;itF=`${c.its.t1.limit}×${pct(c.its.t1.rate)}% + (${g}−${c.its.t1.limit})×${pct(c.its.t2.rate)}% = ${it.toFixed(2)}`;}
+  return{gv,sb,is,it,gvF,sbF,isF,itF};
+}
+function calcB(g){
+  const c=Y().maasB;
+  let gv=0,gvF='';
+  if(g<=c.gv.t1.limit){const base=Math.max(0,g-c.gv.azad);gv=base*c.gv.t1.rate;gvF=`(${g}−${c.gv.azad}) × ${pct(c.gv.t1.rate)}% = ${gv.toFixed(2)}`;}
+  else{gv=c.gv.t2.base+(g-c.gv.t1.limit)*c.gv.t2.rate;gvF=`${c.gv.t2.base} + (${g}−${c.gv.t1.limit}) × ${pct(c.gv.t2.rate)}% = ${gv.toFixed(2)}`;}
+  const sb=g*c.dsmf,sbF=`${g} × ${pct(c.dsmf)}% = ${sb.toFixed(2)}`;
+  const is=g*c.issizlik,isF=`${g} × ${pct(c.issizlik)}% = ${is.toFixed(2)}`;
+  let it=0,itF='';
+  if(g<=c.its.t1.limit){it=g*c.its.t1.rate;itF=`${g} × ${pct(c.its.t1.rate)}% = ${it.toFixed(2)}`;}
+  else{it=c.its.t1.limit*c.its.t1.rate+(g-c.its.t1.limit)*c.its.t2.rate;itF=`${c.its.t1.limit}×${pct(c.its.t1.rate)}% + (${g}−${c.its.t1.limit})×${pct(c.its.t2.rate)}% = ${it.toFixed(2)}`;}
+  return{gv,sb,is,it,gvF,sbF,isF,itF};
+}
+
+const RULER_MAX=12000;
+const SEGS={
+  A:[{to:200,lab:'≤200'},{to:2500,lab:'200–2500'},{to:8000,lab:'2500–8000'},{to:12000,lab:'>8000'}],
+  B:[{to:200,lab:'≤200'},{to:2500,lab:'200–2500'},{to:8000,lab:'2500–8000'},{to:12000,lab:'>8000'}]
+};
+const COLORS=['rgba(149,134,229,.16)','rgba(109,191,125,.18)','rgba(82,179,168,.18)','rgba(224,122,131,.22)'];
+function buildRuler(rejim){
+  const r=document.getElementById('ruler');
+  r.querySelectorAll('.seg,.ticks').forEach(e=>e.remove());
+  let from=0;
+  SEGS[rejim].forEach((s,i)=>{
+    const d=document.createElement('div');d.className='seg';
+    d.style.left=(from/RULER_MAX*100)+'%';
+    d.style.width=((s.to-from)/RULER_MAX*100)+'%';
+    d.style.background=COLORS[i];
+    d.textContent=s.lab;d.dataset.from=from;d.dataset.to=s.to;
+    r.appendChild(d);from=s.to;
+  });
+  const t=document.createElement('div');t.className='ticks';
+  [0,1000,2000,2500,4000,6000,8000,10000,12000].forEach(v=>{
+    const x=document.createElement('div');x.className='tick '+([2500,8000].includes(v)?'major':'minor');
+    x.style.left=(v/RULER_MAX*100)+'%';t.appendChild(x);
+  });
+  r.appendChild(t);
+  const labs=document.getElementById('rulerLabs');labs.innerHTML='';
+  [{v:0,p:'0%'},{v:'2.5k',p:'20.8%'},{v:'8k',p:'66.6%'},{v:'12k',p:'100%'}].forEach(o=>{
+    const s=document.createElement('span');s.textContent=o.v;s.style.left=o.p;labs.appendChild(s);
+  });
+}
+
+let rejim='A';
+function renderMaas(){
+  const g=Number(document.getElementById('slider').value);
+  document.getElementById('grossVal').textContent=g.toLocaleString('az-AZ');
+  document.getElementById('numInput').value=g;
+  const c=(rejim==='A'?calcA:calcB)(g);
+  const total=c.gv+c.sb+c.is+c.it;
+  const net=g-total;
+  const eff=(total/g*100);
+  document.getElementById('gvAmt').textContent=fmt(c.gv);
+  document.getElementById('sbAmt').textContent=fmt(c.sb);
+  document.getElementById('isAmt').textContent=fmt(c.is);
+  document.getElementById('itAmt').textContent=fmt(c.it);
+  document.getElementById('gvPct').textContent=' AZN · '+(c.gv/g*100).toFixed(1)+'%';
+  document.getElementById('sbPct').textContent=' AZN · '+(c.sb/g*100).toFixed(1)+'%';
+  document.getElementById('isPct').textContent=' AZN · '+(c.is/g*100).toFixed(1)+'%';
+  document.getElementById('itPct').textContent=' AZN · '+(c.it/g*100).toFixed(1)+'%';
+  document.getElementById('gvForm').textContent=c.gvF;
+  document.getElementById('sbForm').textContent=c.sbF;
+  document.getElementById('isForm').textContent=c.isF;
+  document.getElementById('itForm').textContent=c.itF;
+  document.getElementById('totalCut').textContent=fmt(total);
+  document.getElementById('netVal').textContent=fmt(net);
+  document.getElementById('effRate').textContent=eff.toFixed(1);
+  document.getElementById('marker').style.left=Math.min(100,g/RULER_MAX*100)+'%';
+  document.querySelectorAll('#ruler .seg').forEach(s=>{
+    const f=+s.dataset.from,t=+s.dataset.to;
+    s.classList.toggle('active',g>f&&g<=t);
+  });
+}
+document.querySelectorAll('.regime-btn').forEach(b=>b.addEventListener('click',()=>{
+  rejim=b.dataset.r;
+  document.querySelectorAll('.regime-btn').forEach(x=>x.classList.toggle('active',x===b));
+  buildRuler(rejim);renderMaas();
+}));
+document.getElementById('slider').addEventListener('input',renderMaas);
+document.getElementById('numInput').addEventListener('input',e=>{
+  const v=Math.min(12000,Math.max(0,Number(e.target.value)||0));
+  document.getElementById('slider').value=v;renderMaas();
+});
+document.querySelectorAll('#page-maas .preset').forEach(p=>p.addEventListener('click',()=>{
+  document.getElementById('slider').value=p.dataset.v;renderMaas();
+}));
+buildRuler('A');renderMaas();
+
+/* ============ AZADOLMALAR — DÜZ MƏNTIQ (m.102) ============ */
+function renderAzad(){
+  const num=id=>Number(document.getElementById(id)?.value)||0;
+  const chk=id=>document.getElementById(id)?.checked||false;
+
+  // GƏLİR PAKETI
+  const monthly = num('ax_monthly');
+  const salary  = num('ax_salary');
+  const gift    = num('ax_gift');
+  const edu     = num('ax_edu');
+  const onetime = num('ax_onetime');
+  const medLocal= num('ax_medlocal');
+  const medAbroad=num('ax_medabroad');
+  const inherit = num('ax_inherit');
+  const family  = num('ax_family');
+  const travel  = num('ax_travel');
+
+  // İLLİK ÜMUMİ GƏLİR — hər şey toplanır
+  const grossTotal = salary + gift + edu + onetime + medLocal + medAbroad + inherit + family + travel;
+
+  // AZADOLMALAR — qrup-qrup hesablanır
+  const az = Y().azad;
+  const lines=[];
+  let totalExempt = 0;
+
+  // Qrup 1 — m.102.1.6 muzdlu iş güzəştləri
+  // aylıq güzəşt (aylıq maaş ≤ hədd isə)
+  if(monthly>0 && monthly<=az.aylikHedd){
+    const v=az.aylik*12;
+    totalExempt += v;
+    lines.push({k:`${az.aylik} AZN aylıq × 12 (m.102.1.6, aylıq ≤${az.aylikHedd})`, v, ok:true});
+  } else if(monthly>az.aylikHedd){
+    lines.push({k:`${az.aylik} AZN aylıq — aylıq maaş ${az.aylikHedd}-i keçir, TƏTBİQ OLUNMUR`, v:0, ok:false});
+  }
+
+  // illik güzəşt (illik gəlir ≤ hədd isə — "manatadək")
+  if(salary>0 && salary<=az.illikHedd){
+    totalExempt += az.illik;
+    lines.push({k:`İllik ${fmt(az.illik)} AZN (m.102.1.6, illik ≤${fmt(az.illikHedd)})`, v:az.illik, ok:true});
+  } else if(salary>az.illikHedd){
+    lines.push({k:`İllik ${fmt(az.illik)} AZN — illik gəlir ${fmt(az.illikHedd)}-i keçir, TƏTBİQ OLUNMUR`, v:0, ok:false});
+  }
+
+  // Qrup 2 — m.102.1.3.1: hədiyyə + təhsil + birdəfəlik müavinət ORTAQ tavan 2 500
+  const giftBucket = gift + edu + onetime;
+  if(giftBucket > 0){
+    const exempt = Math.min(az.hediyyeTavan, giftBucket);
+    totalExempt += exempt;
+    lines.push({
+      k:`Hədiyyə + təhsil + birdəfəlik (m.102.1.3.1, ortaq tavan ${fmt(az.hediyyeTavan)}): ${fmt(giftBucket)} alındı, ${fmt(exempt)} azad`,
+      v: exempt, ok:true
+    });
+    if(giftBucket > az.hediyyeTavan){
+      lines.push({k:`  → tavandan artıq: ${fmt(giftBucket-az.hediyyeTavan)} AZN vergiyə cəlb olunur`, v:0, ok:false});
+    }
+  }
+
+  // Qrup 3 — Müalicə (daxildə 10 000, xaricdə 50 000)
+  if(medLocal > 0){
+    const exempt = Math.min(az.mualiceDaxil, medLocal);
+    totalExempt += exempt;
+    lines.push({k:`Daxildə müalicə (m.102.1.3.1, tavan ${fmt(az.mualiceDaxil)}): ${fmt(exempt)} azad`, v:exempt, ok:true});
+  }
+  if(medAbroad > 0){
+    const exempt = Math.min(az.mualiceXaric, medAbroad);
+    totalExempt += exempt;
+    lines.push({k:`Xaricdə müalicə (m.102.1.3.1, tavan ${fmt(az.mualiceXaric)}): ${fmt(exempt)} azad`, v:exempt, ok:true});
+  }
+
+  // Qrup 4 — Miras
+  if(inherit > 0){
+    const exempt = Math.min(az.mirasQeyriAile, inherit);
+    totalExempt += exempt;
+    lines.push({k:`Miras qeyri-ailədən (m.102.1.3.1, tavan ${fmt(az.mirasQeyriAile)}): ${fmt(exempt)} azad`, v:exempt, ok:true});
+  }
+
+  // Qrup 5 — Ailə üzvündən tam azad (m.102.1.3.2)
+  if(family > 0){
+    totalExempt += family;
+    lines.push({k:`Ailə üzvündən (m.102.1.3.2, TAM azad): ${fmt(family)} azad`, v:family, ok:true});
+  }
+
+  // Qrup 6 — Ezamiyyə (norma daxilində tam)
+  if(travel > 0){
+    totalExempt += travel;
+    lines.push({k:`Ezamiyyə (m.102.1.4, norma daxilində tam azad): ${fmt(travel)} azad`, v:travel, ok:true});
+  }
+
+  // STATUS — iki ayrı qrup
+  // Qrup A: m.102.1-1 (şəhid statuslu 800 AZN) — TOPLAMA, 102.7-dən KƏNAR
+  if(chk('st_sahid_status')){
+    const v = az.sahidStatus*12;
+    totalExempt += v;
+    lines.push({k:`Şəhid statusu (m.102.1-1, valideyn/ər-arvad/övlad): ${az.sahidStatus} × 12 = ${fmt(v)}`, v, ok:true});
+  }
+
+  // Qrup B: m.102.2 + m.102.3 + m.102.4 (m.102.7 — yalnız ən böyüyü)
+  const maxGroup = [];
+  // m.102.2 — 400 AZN
+  if(chk('st_vetenq')) maxGroup.push({n:'Vətən Müharibəsi Qəhrəmanı (m.102.2.1-1)', monthly:az.grup102_2});
+  if(chk('st_milliq')) maxGroup.push({n:'Milli Qəhrəman (m.102.2.1)', monthly:az.grup102_2});
+  if(chk('st_sovetq')) maxGroup.push({n:'Sovet İttifaqı / Sosialist Əməyi Qəhrəmanı (m.102.2.2)', monthly:az.grup102_2});
+  if(chk('st_disabled')) maxGroup.push({n:'Müharibə əlilliyi (m.102.2.4)', monthly:az.grup102_2});
+  if(chk('st_dul')) maxGroup.push({n:'Dul ər/arvad/övlad — döyüşçü, statussuz (m.102.2.5)', monthly:az.grup102_2});
+  if(chk('st_arxa')) maxGroup.push({n:'Arxa cəbhə veteranı 1941-45 (m.102.2.6)', monthly:az.grup102_2});
+  if(chk('st_veteran')) maxGroup.push({n:'Müharibə veteranı (m.102.2.7)', monthly:az.grup102_2});
+  if(chk('st_radiasiya')) maxGroup.push({n:'Şüa xəstəliyi (m.102.2.8)', monthly:az.grup102_2});
+  // m.102.3 — 200 AZN
+  if(chk('st_elilI')) maxGroup.push({n:'I/II dərəcə əlillik (m.102.3)', monthly:az.grup102_3});
+  if(chk('st_uşaq')) maxGroup.push({n:'Sağlamlıq imkanları məhdud uşaq və ya qulluqçu (m.102.3)', monthly:az.grup102_3});
+  // m.102.4 — 100 AZN
+  if(chk('st_dovlet')) maxGroup.push({n:'Vəzifə icrasında həlak olan dövlət qulluqçusu valideyn/dul (m.102.4)', monthly:az.grup102_4});
+  if(chk('st_doyuscu_val')) maxGroup.push({n:'Həlak olmuş döyüşçü valideyni statussuz (m.102.4)', monthly:az.grup102_4});
+  if(chk('st_20yanvar')) maxGroup.push({n:'20 Yanvar şəhid valideyn/dul/övladı (m.102.4)', monthly:az.grup102_4});
+  if(chk('st_efqanistan')) maxGroup.push({n:'Əfqanıstan və döyüş zonası hərbi qulluqçusu (m.102.4)', monthly:az.grup102_4});
+  if(chk('st_kockun')) maxGroup.push({n:'Məcburi köçkün (m.102.4.5)', monthly:az.grup102_4});
+
+  if(maxGroup.length > 0){
+    const biggest = maxGroup.reduce((a,b)=>a.monthly>b.monthly?a:b);
+    const v = biggest.monthly*12;
+    totalExempt += v;
+    lines.push({k:`m.102.7 "ən böyüyü": ${biggest.n} → aylıq ${biggest.monthly} × 12 = ${fmt(v)}`, v, ok:true});
+    if(maxGroup.length > 1){
+      const skipped = maxGroup.filter(o=>o!==biggest).map(o=>`${o.n} (${o.monthly})`).join(', ');
+      lines.push({k:`  → ləğv olunan (kiçik): ${skipped}`, v:0, ok:false});
+    }
+  }
+
+  // m.102.5 — himayədəkilər (102.7-dən KƏNAR, toplama)
+  if(chk('st_himaye')){
+    const v = az.himaye*12;
+    totalExempt += v;
+    lines.push({k:`Himayədə 3+ nəfər (m.102.5, TOPLAMA): ${az.himaye} × 12 = ${fmt(v)}`, v, ok:true});
+  }
+
+  const taxable = Math.max(0, grossTotal - totalExempt);
+
+  // RENDER
+  document.getElementById('ax_result').innerHTML = `
+    <div class="result-box" style="margin-top:20px">
+      <div class="rh">
+        <div class="t">İllik ümumi gəlir (toplam)</div>
+        <div class="v">${fmt(grossTotal)} AZN</div>
+      </div>
+      <div class="result-line"><span class="k">Muzdlu iş gəliri</span><span class="v">${fmt(salary)} AZN</span></div>
+      ${gift>0?`<div class="result-line"><span class="k">Hədiyyə (işəgötürəndən)</span><span class="v">${fmt(gift)} AZN</span></div>`:''}
+      ${edu>0?`<div class="result-line"><span class="k">Təhsil yardımı</span><span class="v">${fmt(edu)} AZN</span></div>`:''}
+      ${onetime>0?`<div class="result-line"><span class="k">Birdəfəlik müavinət</span><span class="v">${fmt(onetime)} AZN</span></div>`:''}
+      ${medLocal>0?`<div class="result-line"><span class="k">Müalicə (daxildə)</span><span class="v">${fmt(medLocal)} AZN</span></div>`:''}
+      ${medAbroad>0?`<div class="result-line"><span class="k">Müalicə (xaricdə)</span><span class="v">${fmt(medAbroad)} AZN</span></div>`:''}
+      ${inherit>0?`<div class="result-line"><span class="k">Miras (qeyri-ailə)</span><span class="v">${fmt(inherit)} AZN</span></div>`:''}
+      ${family>0?`<div class="result-line"><span class="k">Ailə üzvündən</span><span class="v">${fmt(family)} AZN</span></div>`:''}
+      ${travel>0?`<div class="result-line"><span class="k">Ezamiyyə</span><span class="v">${fmt(travel)} AZN</span></div>`:''}
+    </div>
+
+    <div class="result-box" style="margin-top:14px">
+      <div class="rh">
+        <div class="t">Azadolmaların təfsilatı</div>
+        <div class="v" style="color:var(--rose)">−${fmt(totalExempt)} AZN</div>
+      </div>
+      ${lines.length === 0 ? '<div style="color:var(--ink-dim);font-style:italic;padding:10px 0">Heç bir azadolma tətbiq olunmur</div>' :
+        lines.map(l=>`<div class="result-line">
+          <span class="k" style="${!l.ok?'color:var(--rose);font-style:italic':''}">${l.k}</span>
+          <span class="v" style="${!l.ok?'color:var(--rose)':''}">${l.v>0?'−'+fmt(l.v)+' AZN':'—'}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="result-box" style="margin-top:14px;background:linear-gradient(135deg,rgba(109,191,125,.08),rgba(212,166,87,.05));border-color:rgba(109,191,125,.3)">
+      <div class="rh">
+        <div class="t">Vergi tutulan illik gəlir</div>
+        <div class="v" style="color:var(--green);font-size:28px">${fmt(taxable)} AZN</div>
+      </div>
+      <div class="result-line">
+        <span class="k">${fmt(grossTotal)} − ${fmt(totalExempt)} = ${fmt(taxable)}</span>
+        <span class="v">${grossTotal>0?(taxable/grossTotal*100).toFixed(1):0}% baza</span>
+      </div>
+    </div>`;
+}
+
+// Event listeners
+['ax_monthly','ax_salary','ax_gift','ax_edu','ax_onetime','ax_medlocal','ax_medabroad','ax_inherit','ax_family','ax_travel'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input',renderAzad);
+});
+['st_sahid_status','st_vetenq','st_milliq','st_sovetq','st_disabled','st_dul','st_arxa','st_veteran','st_radiasiya','st_elilI','st_uşaq','st_dovlet','st_doyuscu_val','st_20yanvar','st_efqanistan','st_kockun','st_himaye'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el){
+    el.addEventListener('change',()=>{
+      el.closest('.check').classList.toggle('checked', el.checked);
+      renderAzad();
+    });
+  }
+});
+renderAzad();
+
+/* ============ DİGƏR GƏLİR NÖVLƏRİ (paralel hesablama) ============ */
+function renderDiger(){
+  const dg = Y().diger;
+  const icare       = Number(document.getElementById('diger_icare').value)||0;
+  const kiraye      = Number(document.getElementById('diger_kiraye').value)||0;
+  const div         = Number(document.getElementById('diger_div').value)||0;
+  const roy         = Number(document.getElementById('diger_roy').value)||0;
+  const faizBank    = Number(document.getElementById('diger_faizBank').value)||0;
+  const faizPrivate = Number(document.getElementById('diger_faizPrivate').value)||0;
+  const icareKim    = document.getElementById('diger_icareKim').value;
+
+  const items = [];
+  let totalGross = 0;
+  let totalTax = 0;
+
+  // İcarə — qeyri-yaşayış (ofis, mağaza, anbar) — 14%
+  if(icare > 0){
+    const tax = icare * dg.icareQeyriYasayis;
+    const whoTaxes = icareKim === 'huquqi'
+      ? 'İcarə alan (şirkət/fərdi sahibkar) mənbədə tutur — sənin yapacağın bir şey yox.'
+      : 'İcarə alan adi fiziki şəxsdir → SƏN özün uçotda dur, 14%-i ödə (m.124.1).';
+    items.push({
+      name: 'İcarə (qeyri-yaşayış: ofis, mağaza)',
+      gross: icare,
+      rate: '14%',
+      tax: tax,
+      article: 'm.124.1',
+      explain: whoTaxes
+    });
+    totalGross += icare;
+    totalTax += tax;
+  }
+
+  // Yaşayış sahəsinin kirayəsi (fiziki şəxsdən fiziki şəxsə) — 10%
+  // Mehmanxana və oxşar yerləşdirmə istisna
+  if(kiraye > 0){
+    const tax = kiraye * dg.kirayeYasayis;
+    items.push({
+      name: 'Yaşayış sahəsinin kirayəsi (fiziki şəxsə)',
+      gross: kiraye,
+      rate: '10%',
+      tax: tax,
+      article: 'm.124.1',
+      explain: 'Fiziki şəxsə məxsus yaşayış sahəsinin fiziki şəxsə kirayəsindən 10% mənbədə tutulur (m.124.1). Mehmanxana və oxşar yerləşdirmə bu güzəştə tabe deyil (14%). Şirkət/fərdi sahibkar kirayə alarsa, qaydaya görə yenə də 14% tutulur.'
+    });
+    totalGross += kiraye;
+    totalTax += tax;
+  }
+
+  // Dividend
+  if(div > 0){
+    const tax = div * dg.dividend;
+    items.push({
+      name: 'Dividend',
+      gross: div,
+      rate: '10%',
+      tax: tax,
+      article: 'm.122',
+      explain: 'Şirkət/MMC dividend ödəyəndə 10%-i mənbədə tutur. Bir daha bəyannamədə göstərilmir (m.150.3).'
+    });
+    totalGross += div;
+    totalTax += tax;
+  }
+
+  // Royalti
+  if(roy > 0){
+    const tax = roy * dg.royalti;
+    items.push({
+      name: 'Royalti',
+      gross: roy,
+      rate: '14%',
+      tax: tax,
+      article: 'm.124',
+      explain: 'Müəlliflik haqqı, patent, lisenziya, brand istifadə haqqı. 14% mənbədə tutulur.'
+    });
+    totalGross += roy;
+    totalTax += tax;
+  }
+
+  // Faiz — bank depoziti (m.102.1.22 — 200 AZN aylıq = 2400 illik azaddır)
+  if(faizBank > 0){
+    const exempt = Math.min(dg.bankFaizAzad, faizBank);
+    const taxable = Math.max(0, faizBank - exempt);
+    const tax = taxable * dg.bankFaiz;
+    items.push({
+      name: 'Faiz (bank depoziti)',
+      gross: faizBank,
+      exempt: exempt,
+      taxable: taxable,
+      rate: '10%',
+      tax: tax,
+      article: 'm.123, m.102.1.22',
+      explain: `İllik 2 400 AZN-ə qədər azaddır (m.102.1.22, aylıq 200 AZN). ${faizBank >= 2400 ? `Qalan ${fmt(taxable)}-dən 10% tutulur.` : 'Tam azaddır, çünki həddən aşağıdır.'}`
+    });
+    totalGross += faizBank;
+    totalTax += tax;
+  }
+
+  // Faiz — özəl borc (azadolma yoxdur)
+  if(faizPrivate > 0){
+    const tax = faizPrivate * dg.ozelFaiz;
+    items.push({
+      name: 'Faiz (özəl borc, fiziki şəxsdən)',
+      gross: faizPrivate,
+      rate: '10%',
+      tax: tax,
+      article: 'm.123',
+      explain: 'Fiziki şəxsdən fiziki şəxsə özəl borc faizi — mənbədə tutulan yoxdur. SƏN özün uçotda dur, 10%-i ödə. m.102.1.22 azadolması yalnız bank depozitinə şamil olunur.'
+    });
+    totalGross += faizPrivate;
+    totalTax += tax;
+  }
+
+  const totalNet = totalGross - totalTax;
+  const effectiveRate = totalGross > 0 ? (totalTax / totalGross * 100).toFixed(2) : 0;
+
+  // Render
+  let html = '';
+
+  if(items.length === 0){
+    html = `
+      <div class="info-box" style="margin-top:12px">
+        <b>Heç bir gəlir növü daxil edilməyib.</b> Yuxarıdakı sahələrə öz illik məbləğlərini yaz — biri, ikisi, üçü, neçəsi varsa.
+      </div>`;
+  } else {
+    // Cəmi panel
+    html += `
+      <div class="result-box" style="background:linear-gradient(135deg,rgba(212,166,87,.12),rgba(212,166,87,.04));border:1px solid rgba(212,166,87,.35)">
+        <div class="rh">
+          <div class="t">Cəmi (${items.length} gəlir növü)</div>
+          <div class="v" style="color:var(--gold-bright)">${fmt(totalTax)} AZN vergi</div>
+        </div>
+        <div class="result-line"><span class="k">Cəmi gross gəlir</span><span class="v">${fmt(totalGross)} AZN</span></div>
+        <div class="result-line"><span class="k">Cəmi vergi</span><span class="v">−${fmt(totalTax)} AZN</span></div>
+        <div class="result-line total"><span class="k">Cəmi net əlinə</span><span class="v" style="color:var(--green)">${fmt(totalNet)} AZN</span></div>
+        <div class="result-line"><span class="k">Effektiv dərəcə</span><span class="v">${effectiveRate}%</span></div>
+      </div>`;
+
+    // Hər növ ayrı
+    html += `<div style="font-family:var(--display);font-style:italic;font-size:18px;color:var(--ink-bright);margin:18px 0 10px">Hər növün təfsilatı</div>`;
+    items.forEach(it => {
+      html += `
+        <div class="cell" style="margin-top:8px;background:var(--panel-2);border:1px solid var(--line)">
+          <div class="name"><span class="dot" style="background:var(--gold)"></span>${it.name}</div>
+          <div class="amt">${fmt(it.tax)} <span class="pct">AZN · ${it.rate} · ${it.article}</span></div>
+          <div class="formula">
+            ${it.exempt !== undefined
+              ? `Gross ${fmt(it.gross)} − ${fmt(it.exempt)} azad = ${fmt(it.taxable)} vergiyə cəlb, × ${it.rate} = ${fmt(it.tax)}`
+              : `${fmt(it.gross)} × ${it.rate} = ${fmt(it.tax)}`}
+          </div>
+          <div style="font-size:12px;color:var(--ink-dim);margin-top:6px;font-style:italic">${it.explain}</div>
+        </div>`;
+    });
+
+    // Xüsusi xəbərdarlıqlar
+    const warnings = [];
+    if(icare > 0 && icareKim === 'fiziki'){
+      warnings.push('⚠ İcarə adi fiziki şəxsdən alındığı üçün <b>özün uçota durmalısan</b>. Müraciət vergi orqanı və ya elektron portala edilir.');
+    }
+    if(faizPrivate > 0){
+      warnings.push('⚠ Özəl borc faizi mənbədə tutulmadığı üçün <b>özün bəyannamə verirsən</b>. İl sonu icmal bəyannamə təqdim et.');
+    }
+    if(icare + kiraye > 30000){
+      warnings.push(`💡 İcarə/kirayə cəmi ${fmt(icare+kiraye)} AZN — bu artıq <b>sahibkarlıq fəaliyyəti</b> sayıla bilər. Vergi orqanı sənə fərdi sahibkar kimi qeydiyyat təklif edə bilər. Fərdi sahibkar modulunda hesabla, hansı sərfəlidir bax.`);
+    }
+    if(warnings.length > 0){
+      html += `<div class="warn-box" style="margin-top:14px">${warnings.map(w=>`<div style="margin-bottom:6px">${w}</div>`).join('')}</div>`;
+    }
+  }
+
+  document.getElementById('digerResult').innerHTML = html;
+}
+
+['diger_icare','diger_kiraye','diger_div','diger_roy','diger_faizBank','diger_faizPrivate','diger_icareKim'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input', renderDiger);
+  document.getElementById(id)?.addEventListener('change', renderDiger);
+});
+renderDiger();
+
+/* ============ FƏRDİ SAHİBKAR AVTOMATİK BƏLƏDÇİSİ ============ */
+function renderFerdi(){
+  // 1. İSTİFADƏÇİ DATA
+  const type=document.getElementById('ferdiType').value;
+  const workers=Number(document.getElementById('ferdiWorkers').value)||0;
+  const cash=Number(document.getElementById('ferdiCash').value)||0;
+  const pos=Number(document.getElementById('ferdiPos').value)||0;
+  const b2bCash=Number(document.getElementById('ferdiB2bCash').value)||0;
+  const b2bNoncash=Number(document.getElementById('ferdiB2bNoncash').value)||0;
+  const expenses=Number(document.getElementById('ferdiExpenses').value)||0;
+  const years=document.getElementById('ferdiYears').value;
+
+  const revenue = cash + pos + b2bCash + b2bNoncash;
+  const profit = Math.max(0, revenue - expenses);
+
+  // 2. KATEQORİYA TƏYİNİ (NK 556, 2018)
+  // Fərdi sahibkar üçün — dövriyyə əsas, işçi sayı yardımçı
+  // İki meyardan daha yüksəyi qalib gəlir
+  let categoryByRevenue, categoryByWorkers;
+  const sk = Y().sahibkar;
+  if(revenue<=sk.katDovriyye.mikro) categoryByRevenue='mikro';
+  else if(revenue<=sk.katDovriyye.kicik) categoryByRevenue='kicik';
+  else if(revenue<=sk.katDovriyye.orta) categoryByRevenue='orta';
+  else categoryByRevenue='iri';
+
+  if(workers<=sk.katIsci.mikro) categoryByWorkers='mikro';
+  else if(workers<=sk.katIsci.kicik) categoryByWorkers='kicik';
+  else if(workers<=sk.katIsci.orta) categoryByWorkers='orta';
+  else categoryByWorkers='iri';
+
+  // "Daha yüksək" qalib gəlir
+  const catOrder={'mikro':1,'kicik':2,'orta':3,'iri':4};
+  const finalCategory = catOrder[categoryByRevenue] >= catOrder[categoryByWorkers] ? categoryByRevenue : categoryByWorkers;
+  const catName = {'mikro':'Mikro sahibkar','kicik':'Kiçik sahibkar','orta':'Orta sahibkar','iri':'İri sahibkar'}[finalCategory];
+
+  // 3. TƏNZIMLƏNMIŞ DÖVRIYYƏ (m.218.1-1, POS 0,5 əmsalı)
+  // Yalnız "pərakəndə/əhaliyə" sahələrində
+  const isRetailOrPublic = ['perakende','xidmet_ehali','iase'].includes(type);
+  const adjustedTurnover = isRetailOrPublic
+    ? (cash + (pos * sk.posEmsali) + b2bCash + b2bNoncash)
+    : (cash + pos + b2bCash + b2bNoncash);
+
+  // 4. REJİMLƏR HESABLANIR
+
+  // Rejim A: 20% sahibkar gəlir vergisi (mənfəətdən)
+  const tax20 = profit * sk.menfeetVergisi;
+  const rejimA = {
+    name:'20% sahibkarlıq gəlir vergisi',
+    tax:tax20,
+    available:true,
+    article:'m.101.3',
+    formula:`(${fmt(revenue)} − ${fmt(expenses)}) × 20% = ${fmt(tax20)}`,
+    explain:'Klassik rejim. Mənfəətdən (gəlir-xərclər) 20% verirsən. Xərclərin çoxsa sərfəlidir.'
+  };
+
+  // Rejim B: Sadələşdirilmiş
+  let rejimB = {name:'Sadələşdirilmiş vergi', available:true, article:'m.218'};
+
+  if(type==='tikinti'){
+    rejimB.available=false;
+    rejimB.reason='Tikinti sahəsi xüsusi sadələşdirilmiş rejimə tabedir (m.218.4.3) — bu modulda yer almır.';
+  } else if(type==='iase'){
+    // İaşə xüsusi rejimi (m.218.1.2, m.220.1-1)
+    // Hədd yoxsa: əhaliyə nağd 8%, POS 6%, B2B 8%
+    const posTax = pos * sk.iase.pos;
+    const cashTax = cash * sk.iase.naghd;
+    const b2bTax = (b2bCash + b2bNoncash) * sk.iase.b2b;
+    rejimB.tax = posTax + cashTax + b2bTax;
+    rejimB.formula = `POS əhaliyə ${fmt(pos)}×${(sk.iase.pos*100)}% + nağd əhaliyə ${fmt(cash)}×${(sk.iase.naghd*100)}% + B2B ${fmt(b2bCash+b2bNoncash)}×${(sk.iase.b2b*100)}% = ${fmt(rejimB.tax)}`;
+    rejimB.explain = adjustedTurnover>sk.sadeHedd
+      ? `İaşə ${fmt(sk.sadeHedd)}-i keçsən belə sadələşdirilmiş qala bilər (m.218.1.2 seçim hüququ). POS-la ${(sk.iase.pos*100)}%, nağd ${(sk.iase.naghd*100)}%.`
+      : `İaşə sahəsi xüsusi dərəcələrlə işləyir: POS əhaliyə ${(sk.iase.pos*100)}%, qalan ${(sk.iase.naghd*100)}%.`;
+  } else if(adjustedTurnover>sk.sadeHedd){
+    rejimB.available=false;
+    rejimB.reason=`Tənzimlənmiş dövriyyən <b>${fmt(adjustedTurnover)}</b> AZN > ${fmt(sk.sadeHedd)}. ƏDV qeydiyyatı məcburidir, sadələşdirilmiş yoxdur. ${pos>0?`Qeyd: POS hissəsi ${String(sk.posEmsali).replace('.',',')} əmsalı ilə hesablanıb (m.218.1-1).`:''}`;
+  } else {
+    // sadələşdirilmiş
+    rejimB.tax = revenue * sk.sadelesdirilmis;
+    rejimB.formula = `${fmt(revenue)} × ${(sk.sadelesdirilmis*100)}% = ${fmt(rejimB.tax)}`;
+    rejimB.explain = `Dövriyyədən ${(sk.sadelesdirilmis*100)}% verirsən, xərclər heç bir əhəmiyyət kəsb etmir. ${pos>0 && isRetailOrPublic?`${fmt(sk.sadeHedd)} yoxlamasında POS ${String(sk.posEmsali).replace('.',',')} əmsalı ilə hesablanır → tənzimlənmiş: ${fmt(adjustedTurnover)}.`:''}`;
+  }
+
+  // Rejim C: 75% azadolma (m.102.1.30 mikro, m.102.1.30-1 azad peşə)
+  let rejimC = {name:'75% güzəştli rejim', available:false};
+
+  // Azad peşə güzəşti (m.102.1.30-1)
+  if(type==='azadpese'){
+    if(revenue<=sk.guzest75.azadPeseHedd){
+      const g75 = sk.guzest75;
+      const exemptedProfit = profit * g75.qalanFaiz;
+      rejimC.available = true;
+      rejimC.tax = exemptedProfit * g75.vergiFaizi;
+      rejimC.article = 'm.102.1.30-1';
+      rejimC.formula = `(${fmt(profit)} × ${(g75.qalanFaiz*100)}%) × ${(g75.vergiFaizi*100)}% = ${fmt(rejimC.tax)} (effektiv ${(g75.qalanFaiz*g75.vergiFaizi*100)}%)`;
+      rejimC.explain = `IT, dizayn, hüquq, audit, mühasibat, tərcümə, kuryer və s. azad peşələr — 75% azadolma. İllik hədd ${fmt(g75.azadPeseHedd)} AZN.`;
+    } else {
+      rejimC.available = false;
+      rejimC.reason = `Azad peşə güzəşti illik ${fmt(sk.guzest75.azadPeseHedd)} AZN-ə qədərdir (m.102.1.30-1). Sənin dövriyyən ${fmt(revenue)} → bu güzəşt itir.`;
+    }
+  }
+  // Mikro sahibkar güzəşti (m.102.1.30)
+  else if(finalCategory==='mikro' && workers>=sk.guzest75.mikroMinIsci){
+    const g75 = sk.guzest75;
+    const exemptedProfit = profit * g75.qalanFaiz;
+    rejimC.available = true;
+    rejimC.tax = exemptedProfit * g75.vergiFaizi;
+    rejimC.article = 'm.102.1.30';
+    rejimC.formula = `(${fmt(profit)} × ${(g75.qalanFaiz*100)}%) × ${(g75.vergiFaizi*100)}% = ${fmt(rejimC.tax)} (effektiv ${(g75.qalanFaiz*g75.vergiFaizi*100)}%)`;
+    rejimC.explain = `Mikro sahibkar (≤${sk.katIsci.mikro} işçi, ≤${fmt(sk.katDovriyye.mikro)} dövriyyə) + ${sk.guzest75.mikroMinIsci}+ muzdlu işçi + DSMF borcu yox → 75% azadolma.`;
+  } else if(finalCategory==='mikro' && workers<sk.guzest75.mikroMinIsci){
+    rejimC.available = false;
+    rejimC.reason = `Mikro sahibkarsan, amma 75% güzəşt üçün <b>orta aylıq ${sk.guzest75.mikroMinIsci}+ muzdlu işçin olmalıdır</b> (m.102.1.30). Sənin işçi sayın: ${workers}.`;
+  }
+
+  // 5. ƏN SƏRFƏLİ REJİMİ TAP
+  const allOptions = [rejimA, rejimB, rejimC].filter(o => o.available);
+  const best = allOptions.length > 0 ? allOptions.reduce((a,b) => a.tax < b.tax ? a : b) : null;
+
+  // 6. XƏBƏRDARLIQLAR
+  const warnings = [];
+  if(finalCategory === 'iri'){
+    warnings.push(`⚠ İri sahibkar oldun — sadələşdirilmiş yoxdur, audit məcburidir, mənfəət vergisi (20%) tələb olunur. Bu modul hüquqi şəxsə üstün keçməyi məsləhət görür.`);
+  }
+  if(finalCategory === 'orta'){
+    warnings.push(`⚠ Orta sahibkar kateqoriyasındasan (dövriyyə 3-30 mln). Sadələşdirilmiş yoxdur, ƏDV qeydiyyatı məcburidir.`);
+  }
+  if(categoryByRevenue !== categoryByWorkers){
+    const winner = catOrder[categoryByRevenue] >= catOrder[categoryByWorkers] ? 'dövriyyə' : 'işçi sayı';
+    warnings.push(`İki meyarın fərqli qiymətləndirir: dövriyyə → ${categoryByRevenue}, işçi sayı → ${categoryByWorkers}. <b>Daha yüksəyi (${winner})</b> qalib gəldi: <b>${catName}</b>.`);
+  }
+  if(finalCategory === 'mikro' && workers >= 3 && type !== 'azadpese' && years === '3plus'){
+    warnings.push(`💡 3 ildən çox mikro sahibkarsan və 75% güzəştindən istifadə edə bilirsən. Amma bunu seçsən, kiçik sahibkara keçəndə "3 il geri qaytarma" güzəşti itirilir (m.102.1.30 sonu).`);
+  }
+  if(adjustedTurnover > sk.sadeHedd*0.75 && adjustedTurnover <= sk.sadeHedd && type !== 'iase'){
+    warnings.push(`⚠ Tənzimlənmiş dövriyyən ${fmt(adjustedTurnover)} AZN — ${fmt(sk.sadeHedd)} həddinə yaxınsan. Növbəti ay ƏDV qeydiyyatına düşə bilərsən. Diqqətli ol.`);
+  }
+
+  // 7. NƏTİCƏNİ ÇIXAR
+  document.getElementById('ferdiResult').innerHTML = `
+    <!-- KATEQORİYA QƏRARI -->
+    <div class="result-box" style="margin-top:12px">
+      <div class="rh">
+        <div class="t">Sənin kateqoriyan</div>
+        <div class="v" style="color:var(--gold-bright)">${catName}</div>
+      </div>
+      <div class="result-line"><span class="k">Dövriyyəyə görə</span><span class="v">${categoryByRevenue}</span></div>
+      <div class="result-line"><span class="k">İşçi sayına görə</span><span class="v">${categoryByWorkers}</span></div>
+      <div class="result-line"><span class="k">Yekun (daha yüksəyi qalib gəlir)</span><span class="v" style="color:var(--gold-bright)">${finalCategory.toUpperCase()}</span></div>
+    </div>
+
+    <!-- DÖVRİYYƏ TƏHLİLİ -->
+    <div class="result-box" style="margin-top:12px">
+      <div class="rh">
+        <div class="t">Dövriyyə təhlili</div>
+        <div class="v">${fmt(revenue)} AZN ümumi</div>
+      </div>
+      <div class="result-line"><span class="k">Nağd əhalidən</span><span class="v">${fmt(cash)}</span></div>
+      <div class="result-line"><span class="k">POS əhalidən</span><span class="v">${fmt(pos)}</span></div>
+      <div class="result-line"><span class="k">B2B nağd (şirkətlərdən)</span><span class="v">${fmt(b2bCash)}</span></div>
+      <div class="result-line"><span class="k">B2B köçürmə (şirkətlərdən)</span><span class="v">${fmt(b2bNoncash)}</span></div>
+      <div class="result-line"><span class="k">Sənədli xərclər</span><span class="v">−${fmt(expenses)}</span></div>
+      <div class="result-line"><span class="k">Mənfəət</span><span class="v">${fmt(profit)}</span></div>
+      ${isRetailOrPublic && pos>0 ? `<div class="result-line total"><span class="k">Tənzimlənmiş dövriyyə (POS×0,5)</span><span class="v">${fmt(adjustedTurnover)}</span></div>` : ''}
+    </div>
+
+    <!-- XƏBƏRDARLIQLAR -->
+    ${warnings.length > 0 ? `
+      <div class="warn-box" style="margin-top:12px">
+        ${warnings.map(w => `<div style="margin-bottom:6px">${w}</div>`).join('')}
+      </div>
+    ` : ''}
+
+    <!-- TÖVSİYƏ -->
+    ${best ? `
+      <div style="background:linear-gradient(135deg,rgba(109,191,125,.12),rgba(212,166,87,.08));border:1px solid rgba(109,191,125,.4);border-radius:11px;padding:18px;margin-top:18px">
+        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px">Tövsiyə · ən sərfəli yol</div>
+        <div style="font-family:var(--display);font-style:italic;font-size:24px;color:var(--ink-bright);margin-bottom:10px">${best.name}</div>
+        <div style="font-size:13px;color:var(--ink-mid);margin-bottom:6px">Maddə: <b>${best.article}</b></div>
+        <div style="font-family:var(--mono);font-size:14px;color:var(--gold-bright);margin:6px 0">${best.formula}</div>
+        <div style="font-size:13px;color:var(--ink-mid);margin-top:8px"><b>Niyə bu?</b> ${best.explain}</div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px"><b>İllik vergi:</b> <span style="font-family:var(--mono);color:var(--green);font-size:18px;font-weight:600">${fmt(best.tax)} AZN</span></div>
+      </div>
+    ` : `
+      <div class="warn-box" style="margin-top:18px">
+        <div><b>Heç bir rejim mümkün deyil.</b> Daxil etdiyin datalar uyğun rejim tapılmasına imkan vermir. Datalarını yoxla.</div>
+      </div>
+    `}
+
+    <!-- BÜTÜN REJİMLƏR -->
+    <div style="font-family:var(--display);font-style:italic;font-size:18px;color:var(--ink-bright);margin:22px 0 12px">Bütün rejimlər müqayisəsi</div>
+    ${[rejimA, rejimB, rejimC].map(o => {
+      if(!o.available) return `
+        <div class="cell" style="margin-top:8px;background:var(--panel-2);border:1px solid var(--line);opacity:0.65">
+          <div class="name"><span class="dot" style="background:var(--ink-dim)"></span>${o.name}</div>
+          <div style="font-size:13px;color:var(--ink-mid)">❌ Mümkün deyil. ${o.reason || ''}</div>
+        </div>`;
+      const isBest = best && o.name === best.name;
+      return `
+        <div class="cell" style="margin-top:8px;background:${isBest?'rgba(109,191,125,.08)':'var(--panel-2)'};border:1px solid ${isBest?'rgba(109,191,125,.4)':'var(--line)'}">
+          <div class="name"><span class="dot" style="background:${isBest?'var(--green)':'var(--gold)'}"></span>${o.name}${isBest?' ✓ Ən sərfəli':''}</div>
+          <div class="amt">${fmt(o.tax)} <span class="pct">AZN illik · ${o.article}</span></div>
+          <div class="formula">${o.formula}</div>
+          <div style="font-size:12px;color:var(--ink-dim);margin-top:6px;font-style:italic">${o.explain}</div>
+        </div>`;
+    }).join('')}
+
+    <div class="info-box" style="margin-top:14px">
+      <b>Diqqət:</b> Bu hesablama yalnız <b>gəlir vergisidir</b>. Hər rejimdə əlavə olaraq <b>aylıq sabit DSMF</b> (Bakıda xidmət üçün ~62,5 AZN/ay, tikintidə ~125 AZN/ay) və <b>İcbari Tibbi Sığorta</b> ödənilir. ƏDV qeydiyyatına düşsən 18% ƏDV də əlavə olunur.
+    </div>
+  `;
+}
+
+['ferdiType','ferdiWorkers','ferdiCash','ferdiPos','ferdiB2bCash','ferdiB2bNoncash','ferdiExpenses','ferdiYears'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', renderFerdi);
+  document.getElementById(id)?.addEventListener('change', renderFerdi);
+});
+renderFerdi();
+
+/* ============ DSMF/İTS ALT MODULU (2026 yeni qaydası) ============ */
+function renderDsmf(){
+  const monthly = Number(document.getElementById('dsmfMonthly').value)||0;
+  const months  = Math.max(1, Math.min(12, Number(document.getElementById('dsmfMonths').value)||12));
+
+  // DSMF: aylıq gəlirdən faiz, alt-üst hədd
+  const s = Y().sahibkarSosial;
+  let dsmfMonthly = monthly * s.dsmfFaiz;
+  let dsmfNote = '';
+  if(dsmfMonthly < s.dsmfMin){
+    dsmfMonthly = s.dsmfMin;
+    dsmfNote = `Alt həddə düşdü — ${s.dsmfMin} AZN tətbiq olunur (min əmək haqqı ${Y().minAmekHaqqi} × 15%).`;
+  } else if(dsmfMonthly > s.dsmfMax){
+    dsmfMonthly = s.dsmfMax;
+    dsmfNote = `Üst həddə çatdı — ${s.dsmfMax} AZN tətbiq olunur (min əmək haqqı ${Y().minAmekHaqqi} × 100%).`;
+  } else {
+    dsmfNote = `Aylıq gəlirin ${monthly} × ${(s.dsmfFaiz*100)}% = ${fmt(monthly*s.dsmfFaiz)} AZN. Bu, alt-üst hədlər arasındadır.`;
+  }
+
+  // İTS: sabit
+  const itsMonthly = s.itsSabit;
+
+  const dsmfYearly = dsmfMonthly * months;
+  const itsYearly = itsMonthly * months;
+  const totalMonthly = dsmfMonthly + itsMonthly;
+  const totalYearly = dsmfYearly + itsYearly;
+
+  document.getElementById('dsmfResult').innerHTML = `
+    <div class="result-box">
+      <div class="rh">
+        <div class="t">Aylıq sabit ödənişlər</div>
+        <div class="v" style="color:var(--gold-bright)">${fmt(totalMonthly)} AZN/ay</div>
+      </div>
+      <div class="result-line"><span class="k">DSMF (aylıq)</span><span class="v">${fmt(dsmfMonthly)} AZN</span></div>
+      <div class="result-line"><span class="k">İTS (aylıq, sabit)</span><span class="v">${fmt(itsMonthly)} AZN</span></div>
+      <div class="result-line total"><span class="k">Aylıq cəmi</span><span class="v">${fmt(totalMonthly)} AZN</span></div>
+    </div>
+
+    <div class="result-box" style="margin-top:10px">
+      <div class="rh">
+        <div class="t">${months} ay üzrə cəmi</div>
+        <div class="v" style="color:var(--gold-bright)">${fmt(totalYearly)} AZN</div>
+      </div>
+      <div class="result-line"><span class="k">DSMF cəmi</span><span class="v">${fmt(dsmfYearly)} AZN</span></div>
+      <div class="result-line"><span class="k">İTS cəmi</span><span class="v">${fmt(itsYearly)} AZN</span></div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--ink-mid);line-height:1.55">
+      <b style="color:var(--gold)">DSMF qaydası:</b> ${dsmfNote}<br>
+      <b style="color:var(--gold)">Önəmli:</b> Sahibkar gəlir əldə etmədiyi ayda DSMF ödəmir. Fəaliyyəti dayandırmısansa (rəsmi), bu ödəniş də dayanır.<br>
+      <b style="color:var(--gold)">İşsizlik sığortası:</b> fərdi sahibkar özü-özünə işsizlik sığortası ödəmir — yalnız muzdlu işçilərinə.
+    </div>`;
+}
+['dsmfMonthly','dsmfMonths'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input', renderDsmf);
+});
+renderDsmf();
+
+/* ============ ƏDV KALKULYATORU ============ */
+function renderEdv(){
+  const sales     = Number(document.getElementById('edvSales').value)||0;
+  const purchases = Number(document.getElementById('edvPurchases').value)||0;
+
+  // ƏDV daxilolma satışdan: ƏDV = satış × 18/118
+  const edvOutput = sales * Y().edv.kesr;
+  const salesNet = sales - edvOutput;
+
+  // Əvəzləşdirilən ƏDV alışlardan
+  const edvInput = purchases * Y().edv.kesr;
+  const purchasesNet = purchases - edvInput;
+
+  // Ödənəcək ƏDV (vəzifə)
+  const edvDue = Math.max(0, edvOutput - edvInput);
+
+  document.getElementById('edvResult').innerHTML = `
+    <div class="result-box">
+      <div class="rh">
+        <div class="t">Satışdan ƏDV (output)</div>
+        <div class="v">${fmt(edvOutput)} AZN</div>
+      </div>
+      <div class="result-line"><span class="k">Satış (ƏDV ilə)</span><span class="v">${fmt(sales)} AZN</span></div>
+      <div class="result-line"><span class="k">ƏDV (satışdan 18/118)</span><span class="v">−${fmt(edvOutput)} AZN</span></div>
+      <div class="result-line total"><span class="k">Satış (ƏDV-siz, real gəlir)</span><span class="v">${fmt(salesNet)} AZN</span></div>
+    </div>
+
+    <div class="result-box" style="margin-top:10px">
+      <div class="rh">
+        <div class="t">Alışdan ƏDV (əvəzləşdirilən)</div>
+        <div class="v">${fmt(edvInput)} AZN</div>
+      </div>
+      <div class="result-line"><span class="k">Alış (ƏDV ilə)</span><span class="v">${fmt(purchases)} AZN</span></div>
+      <div class="result-line"><span class="k">Əvəzləşdirilən ƏDV</span><span class="v">${fmt(edvInput)} AZN</span></div>
+    </div>
+
+    <div style="background:linear-gradient(135deg,rgba(212,166,87,.12),rgba(212,166,87,.04));border:1px solid rgba(212,166,87,.35);border-radius:11px;padding:16px;margin-top:12px">
+      <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px">Aylıq ƏDV ödənişi</div>
+      <div style="font-family:var(--mono);font-size:22px;color:var(--gold-bright);font-weight:600">${fmt(edvDue)} AZN</div>
+      <div style="font-family:var(--mono);font-size:13px;color:var(--ink-mid);margin-top:6px">${fmt(edvOutput)} (output) − ${fmt(edvInput)} (input) = ${fmt(edvDue)}</div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--ink-mid);line-height:1.55">
+      <b style="color:var(--gold)">Vacib:</b> ƏDV satıcı tərəfindən "tutulur" amma əslində <b>alıcı verir</b> — sən sadəcə dövlətə köçürürsən. Sənin "real gəlirin" satış məbləğinin ƏDV-siz hissəsidir.<br>
+      <b style="color:var(--gold)">Əvəzləşdirmə qaydası:</b> alış ƏDV-sini əvəzləşdirmək üçün <b>elektron qaimə-faktura</b> olmalıdır (e-qaimə). Nağd qaimələr əvəzləşdirilmir.<br>
+      <b style="color:var(--gold)">Bəyannamə müddəti:</b> hər ayın 20-dək əvvəlki ay üçün ƏDV bəyannaməsi.
+    </div>`;
+}
+['edvSales','edvPurchases'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input', renderEdv);
+});
+renderEdv();
+
+/* ============ MİKRO → KİÇİK KEÇİD KALKULYATORU ============ */
+function renderKecid(){
+  const tax3yr = Number(document.getElementById('kecidTax3yr').value)||0;
+  const used75 = document.getElementById('kecidUsed75').value;
+
+  let html = '';
+
+  if(used75 === 'yes'){
+    html = `
+      <div class="warn-box">
+        <div><b>Mükafat YOXDUR.</b> Mikro olarkən 75% güzəştindən istifadə etmisənsə, kiçik sahibkara keçəndə "3 il geri qaytarma" mükafatı sənə şamil olunmur. Qanun bu iki güzəşti <b>bir-birinə alternativ</b> qoyub — yalnız biri.</div>
+        <div style="margin-top:8px;font-size:12px;color:var(--ink-mid)">Praktiki nəticə: əgər indi mikro sahibkarsansa və 75%-dən istifadə edirsənsə, hesabla ki sonradan kiçik olub mükafatı götürmək daha sərfəlidir mi? Çox vaxt 75% gündəlik faydası daha qiymətlidir.</div>
+      </div>`;
+  } else {
+    const refund = tax3yr * Y().kecid.qaytarmaFaizi;
+    html = `
+      <div class="result-box">
+        <div class="rh">
+          <div class="t">Keçid mükafatı</div>
+          <div class="v" style="color:var(--green)">${fmt(refund)} AZN</div>
+        </div>
+        <div class="result-line"><span class="k">Son 3 ildə ödədiyin vergi</span><span class="v">${fmt(tax3yr)} AZN</span></div>
+        <div class="result-line"><span class="k">Mükafat hissəsi (75%)</span><span class="v">${fmt(refund)} AZN</span></div>
+        <div class="result-line total"><span class="k">Bu, sonrakı vergilərdən çıxılır</span><span class="v" style="color:var(--green)">${fmt(refund)} AZN</span></div>
+      </div>
+
+      <div style="background:linear-gradient(135deg,rgba(109,191,125,.12),rgba(212,166,87,.08));border:1px solid rgba(109,191,125,.4);border-radius:11px;padding:16px;margin-top:12px">
+        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:8px">Necə işləyir?</div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink-mid);line-height:1.65">
+          <li>Sən mikro sahibkar olub <b>${fmt(tax3yr)} AZN</b> gəlir vergisi ödəmisən (son 3 il).</li>
+          <li>İndi kiçik sahibkara keçirsən (dövriyyə 200k aşıb, ya işçi sayı 11+).</li>
+          <li>Sonrakı illərdə kiçik sahibkar kimi ödəyəcəyin vergidən <b>${fmt(refund)} AZN-ə qədər</b> çıxılır.</li>
+          <li>Yəni dövlət sənə "böyüdün, sağ ol" deyir, vergi kreditini geri qaytarır.</li>
+        </ul>
+      </div>
+
+      <div style="background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--ink-mid);line-height:1.55">
+        <b style="color:var(--gold)">Vacib:</b> mükafat <b>nağd qaytarılmır</b> — sonrakı vergi öhdəliklərindən çıxılır. Yəni mükafatdan istifadə etmək üçün <b>vergi ödəyici olaraq qalmalısan</b>. Fəaliyyəti dayandırsan, mükafat itir.<br>
+        <b style="color:var(--gold)">Müddət:</b> keçid 3 il müddətinə nəzərdə tutulur. Yəni mikro olduğun 3 il + kiçik olub mükafatı istifadə etdiyin müddət.<br>
+        <b style="color:var(--gold)">Stimullaşdırma məqsədi:</b> dövlət süni şəkildə "mikro qalmaq" oyunlarının qarşısını alır. Adətən bir sahibkar mikro qalmaq üçün şirkəti bir neçə "yeni adam" adına yazırdı — bu mükafat bu praktikanı azaldır.
+      </div>`;
+  }
+
+  document.getElementById('kecidResult').innerHTML = html;
+}
+['kecidTax3yr','kecidUsed75'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input', renderKecid);
+  document.getElementById(id)?.addEventListener('change', renderKecid);
+});
+renderKecid();
+
+/* ============ DAŞINMAZ ƏMLAK SATIŞI ============ */
+function renderEmlak(){
+  const type=document.getElementById('emlakType').value;
+  let area=Number(document.getElementById('emlakArea').value)||0;
+  const zoneStr=document.getElementById('emlakZone').value;
+  const zone=parseFloat(zoneStr); // works for "4", "2.2", "1.5b" → 1.5
+  const duration=document.getElementById('emlakDuration').value;
+  const family=document.getElementById('emlakFamily').checked;
+  const state=document.getElementById('emlakState').checked;
+  const spouse=document.getElementById('emlakSpouse').checked;
+
+  let tax=0,lines=[],status='vergi var';
+
+  // Azadolma yoxlamaları
+  if(family){tax=0;status='tam azaddır — ailə üzvünə ötürmə';lines.push({k:'Ailə üzvünə ötürmə (m.106.1.20)',v:'tam azad'});}
+  else if(state){tax=0;status='tam azaddır — dövlət ehtiyacı';lines.push({k:'Dövlət ehtiyacları üçün',v:'tam azad'});}
+  else if(spouse){tax=0;status='tam azaddır — ər-arvad';lines.push({k:'Ər-arvad arasında və ya boşanmada',v:'tam azad'});}
+  else if(type==='yasayis' && duration==='gte5'){
+    tax=0;status='tam azaddır — 5 il qeydiyyat qaydası';
+    lines.push({k:'5 il yaşayış yeri qeydiyyatı (m.218.4.1)',v:'tam azad'});
+  } else {
+    // Standart hesablama
+    const em = Y().emlak;
+    const taxableArea = type==='yasayis' ? Math.max(0, area-em.yasayisAzadM2) : area;
+    const exemptArea = type==='yasayis' ? Math.min(em.yasayisAzadM2, area) : 0;
+    const baseRate = em.bazaDerece;
+    const propertyMultiplier = type==='qeyri' ? em.qeyriEmsali : 1;
+
+    tax = taxableArea * baseRate * zone * propertyMultiplier;
+
+    if(exemptArea>0)lines.push({k:`İlk ${exemptArea} m² azaddır (yaşayış)`,v:'−'});
+    lines.push({k:'Vergiyə cəlb olunan sahə',v:`${taxableArea} m²`});
+    lines.push({k:'Baza dərəcəsi',v:`${em.bazaDerece} AZN/m²`});
+    lines.push({k:'Zona əmsalı',v:`× ${zone}`});
+    if(type==='qeyri')lines.push({k:'Qeyri-yaşayış əmsalı',v:`× ${String(em.qeyriEmsali).replace('.',',')}`});
+  }
+
+  document.getElementById('emlakResult').innerHTML=`
+    <div class="result-box" style="margin-top:18px">
+      <div class="rh">
+        <div class="t">Notarius tutacaq vergi</div>
+        <div class="v">${fmt(tax)} AZN</div>
+      </div>
+      ${lines.map(l=>`<div class="result-line"><span class="k">${l.k}</span><span class="v">${l.v}</span></div>`).join('')}
+      <div class="result-line total"><span class="k">Cəmi vergi</span><span class="v">${fmt(tax)} AZN</span></div>
+    </div>
+    ${tax>0?`<div class="info-box" style="margin-top:12px">
+      <b>Düstur (m.220.8):</b> ${type==='yasayis'?`(sahə − ${Y().emlak.yasayisAzadM2} m²)`:'sahə'} × ${Y().emlak.bazaDerece} AZN × ${zone} ${type==='qeyri'?`× ${String(Y().emlak.qeyriEmsali).replace('.',',')}`:''} = <b>${fmt(tax)} AZN</b><br>
+      Notarius bunu satış anında tutur, 1 bank günü ərzində büdcəyə köçürür, hesabat ayının 20-dək bəyannamə verir.
+    </div>`:''}
+    ${status!=='vergi var'?`<div class="info-box" style="margin-top:12px;background:rgba(109,191,125,.08);border-color:rgba(109,191,125,.3)">
+      ✓ <b>${status}</b> — notarius vergi tutmur, amma əməliyyat hələ də sənədləşir.
+    </div>`:''}`;
+}
+['emlakType','emlakArea','emlakZone','emlakDuration','emlakFamily','emlakState','emlakSpouse'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input',renderEmlak);
+  document.getElementById(id)?.addEventListener('change',renderEmlak);
+});
+renderEmlak();
+
+/* ============ UI MÖHÜRLƏRİ — VERGİ-dən doldurulur ============ */
+(function stampUI(){
+  const y = VERGI.aktivIl, d = VERGI[y];
+  const mw = document.getElementById('statMinWage');
+  if(mw) mw.textContent = d.minAmekHaqqi;
+  const fs = document.getElementById('footStamp');
+  if(fs) fs.textContent = `${y} cari rejim · son yenilənmə ${d._sonYenilenme}`;
+})();
+</script>
+</body>
+</html>
