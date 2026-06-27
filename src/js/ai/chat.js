@@ -63,6 +63,7 @@ const AI = (() => {
   }
 
   function bindEvents() {
+    makeDraggable();
     document.getElementById('ai-fab').addEventListener('click', toggle);
     document.getElementById('ai-close').addEventListener('click', close);
     document.getElementById('ai-clear').addEventListener('click', clearChat);
@@ -86,6 +87,98 @@ const AI = (() => {
         document.getElementById('ai-input').value = chip.dataset.q;
         send();
       }
+    });
+  }
+
+  // ── Drag ──────────────────────────────────────────────────────────────────
+  function makeDraggable() {
+    const widget = document.getElementById('ai-widget');
+    const fab    = document.getElementById('ai-fab');
+
+    // Saxlanmış mövqeyi bərpa et
+    const saved = JSON.parse(localStorage.getItem('ai-widget-pos') || 'null');
+    if (saved) {
+      widget.style.bottom = 'auto';
+      widget.style.right  = 'auto';
+      widget.style.top    = saved.top  + 'px';
+      widget.style.left   = saved.left + 'px';
+    }
+
+    let dragging = false, startX, startY, startLeft, startTop, moved = false;
+
+    fab.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved    = false;
+      const rect = widget.getBoundingClientRect();
+      startX    = e.clientX;
+      startY    = e.clientY;
+      startLeft = rect.left;
+      startTop  = rect.top;
+      widget.style.bottom = 'auto';
+      widget.style.right  = 'auto';
+      widget.style.left   = startLeft + 'px';
+      widget.style.top    = startTop  + 'px';
+      widget.style.transition = 'none';
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      if (!moved) return;
+
+      const newLeft = Math.max(0, Math.min(window.innerWidth  - widget.offsetWidth,  startLeft + dx));
+      const newTop  = Math.max(0, Math.min(window.innerHeight - widget.offsetHeight, startTop  + dy));
+      widget.style.left = newLeft + 'px';
+      widget.style.top  = newTop  + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      widget.style.transition = '';
+      if (moved) {
+        localStorage.setItem('ai-widget-pos', JSON.stringify({
+          left: parseInt(widget.style.left),
+          top:  parseInt(widget.style.top)
+        }));
+        // Drag baş verdi — növbəti click-i bloklа
+        fab.addEventListener('click', e => e.stopImmediatePropagation(), { once: true });
+      }
+    });
+
+    // Touch dəstəyi
+    fab.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      const rect = widget.getBoundingClientRect();
+      dragging = true; moved = false;
+      startX = t.clientX; startY = t.clientY;
+      startLeft = rect.left; startTop = rect.top;
+      widget.style.bottom = 'auto'; widget.style.right = 'auto';
+      widget.style.left = startLeft + 'px'; widget.style.top = startTop + 'px';
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX, dy = t.clientY - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+      if (!moved) return;
+      widget.style.left = Math.max(0, startLeft + dx) + 'px';
+      widget.style.top  = Math.max(0, startTop  + dy) + 'px';
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      if (dragging && moved) {
+        localStorage.setItem('ai-widget-pos', JSON.stringify({
+          left: parseInt(widget.style.left),
+          top:  parseInt(widget.style.top)
+        }));
+      }
+      dragging = false;
     });
   }
 
