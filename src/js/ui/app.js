@@ -11,6 +11,7 @@ const App = (() => {
       return;
     }
     buildSidebar();
+    initMobileMenu();
 
     // Tab click
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -22,6 +23,43 @@ const App = (() => {
     if (hash && VD.vergiler.find(v => v.id === hash)) {
       selectTax(hash);
     }
+  }
+
+  // ── Mobile sidebar toggle ─────────────────────────────────────────────────
+  function initMobileMenu() {
+    const btn     = document.getElementById('menu-btn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    if (!btn) return;
+
+    btn.addEventListener('click', () => toggleSidebar());
+    overlay.addEventListener('click', () => closeSidebar());
+
+    // Vergi seçildikdə sidebar-ı bağla
+    sidebar.addEventListener('click', e => {
+      if (e.target.closest('.nav-item:not(.solgun)') && window.innerWidth <= 560) {
+        closeSidebar();
+      }
+    });
+  }
+
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+  }
+
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('menu-btn').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('menu-btn').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('visible');
+    document.body.style.overflow = '';
   }
 
   // ── Sidebar ──────────────────────────────────────────────────────────────
