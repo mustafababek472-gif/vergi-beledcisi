@@ -188,7 +188,38 @@ const AI = (() => {
 
   function open() {
     isOpen = true;
-    document.getElementById('ai-panel').classList.add('open');
+    const widget = document.getElementById('ai-widget');
+    const panel  = document.getElementById('ai-panel');
+
+    // Widget-in viewport mövqeyinə görə panel istiqamətini clamplayır
+    const wr = widget.getBoundingClientRect();
+    const pw = 380;
+    const ph = 560;
+    const margin = 8;
+
+    // Üst/alt: default üstdə, üst kənar olduqda altda
+    if (wr.top - ph - 12 < margin) {
+      panel.style.bottom = 'auto';
+      panel.style.top    = '100%';
+      panel.style.marginTop = '12px';
+      panel.style.marginBottom = '';
+    } else {
+      panel.style.bottom = 'calc(100% + 12px)';
+      panel.style.top    = 'auto';
+      panel.style.marginTop = '';
+      panel.style.marginBottom = '';
+    }
+
+    // Sol/sağ: default sağa bağlı, sağ kənar keçdikdə sola
+    if (wr.right < pw + margin) {
+      panel.style.right = 'auto';
+      panel.style.left  = '0';
+    } else {
+      panel.style.right = '0';
+      panel.style.left  = 'auto';
+    }
+
+    panel.classList.add('open');
     document.getElementById('ai-fab').classList.add('active');
     setTimeout(() => document.getElementById('ai-input').focus(), 300);
   }
