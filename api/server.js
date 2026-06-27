@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const Anthropic = require('@anthropic-ai/sdk');
 const path = require('path');
 const { buildSystemPrompt } = require('./knowledge');
+const { generateBeyanname } = require('./excel');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -64,6 +65,22 @@ app.post('/api/chat', async (req, res) => {
     } catch (err) {
         const status = err.status || 500;
         res.status(status).json({ error: err.message || 'Xəta baş verdi.' });
+    }
+});
+
+// Bəyannamə Excel endpoint
+app.post('/api/beyanname', (req, res) => {
+    try {
+        const buffer = generateBeyanname(req.body);
+        const il = req.body.il || 2025;
+        const ad = (req.body.soyad || 'beyanname')
+          .replace(/\s+/g, '_')
+          .replace(/[^\x00-\x7F]/g, (c) => encodeURIComponent(c));
+        res.setHeader('Content-Disposition', `attachment; filename="GV_${il}.xlsx"; filename*=UTF-8''GV_Beyanname_${il}_${ad}.xlsx`);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.send(buffer);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
 });
 

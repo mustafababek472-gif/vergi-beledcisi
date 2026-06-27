@@ -91,6 +91,13 @@ const App = (() => {
     currentTab = tabId;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+
+    if (tabId === 'beyanname' && currentId === 'gelir') {
+      const panel = document.getElementById('tab-beyanname');
+      if (panel && typeof Beyanname !== 'undefined' && !panel.querySelector('.bey-wizard')) {
+        Beyanname.init(panel);
+      }
+    }
   }
 
   // ── Render Header ─────────────────────────────────────────────────────────
