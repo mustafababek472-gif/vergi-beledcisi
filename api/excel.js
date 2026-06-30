@@ -611,9 +611,94 @@ function generateBeyannameEdv(data) {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Mənfəət Vergisi — Forma 101
+// ═══════════════════════════════════════════════════════════════════════════
+function generateBeyannameMenfeet(data) {
+  const {
+    voen = '', ad = '', il = new Date().getFullYear() - 1,
+    nov = 'umumi', calc = {}
+  } = data;
+
+  const {
+    g=0, x=0, am=0, d=0.20, baza=0, hes=0, kr=0,
+    odenilesek=0, artiq=0, zerer=false, effPct='0.0',
+  } = calc;
+
+  const novAd = nov === 'bank' ? 'Bank / Sığorta' : 'MMC / ASC / SC';
+  const dPct  = (d * 100).toFixed(0) + '%';
+  const fmt   = n => +(+n || 0).toFixed(2);
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Sheet 1: Forma 101 ─────────────────────────────────────────────────
+  const rows = [
+    [`Mənfəət Vergisi Bəyannaməsi — Forma 101`],
+    [`${il}-ci il · VÖEN: ${voen} · ${ad} · ${novAd}`],
+    [],
+    ['Sətir', 'Göstərici', 'Məbləğ (AZN)'],
+    ['I',   'GƏLİRLƏR',                                         ''],
+    ['1.1', 'Ümumi gəlir (satış + qeyri-əməliyyat)',             fmt(g)],
+    [],
+    ['II',  'GƏLİRDƏN ÇIXILAN XƏRCLƏR',                         ''],
+    ['2.1', 'Əməliyyat xərcləri (əmək haqqı, material, icarə)', fmt(x)],
+    ['2.2', 'Amortizasiya xərcləri (VM m.114)',                  fmt(am)],
+    ['',    'Cəmi çıxılan xərclər',                             fmt(fmt(x) + fmt(am))],
+    [],
+    ['III', 'VERGİTUTMA BAZASI (I − II)',                        fmt(baza)],
+    ...(zerer ? [['', '⚠ Zərər — 5 illik keçirilmə hüququ (VM m.130)', '']] : []),
+    [],
+    ['IV',  `HESABLANMIŞ MƏNFƏƏT VERGİSİ (${dPct})`,            fmt(hes)],
+    [],
+    ['V',   'VERGİ KREDİTLƏRİ',                                 ''],
+    ['5.1', 'Rüblük cari (avans) ödənişlər',                    fmt(calc.cari  || 0)],
+    ['5.2', 'Mənbədə tutulmuş vergi (VM m.125)',                fmt(calc.menbe || 0)],
+    ['',    'Cəmi kreditlər',                                   fmt(kr)],
+    [],
+    ['VI',
+     odenilesek > 0 ? 'ÖDƏNİLƏCƏK (31 mart)' : 'ARTIQ ÖDƏNİŞ (geri qaytarılır)',
+     odenilesek > 0 ? fmt(odenilesek) : fmt(artiq)],
+    [],
+    ['',    'Effektiv vergi yükü',                              `${effPct}%`],
+    [],
+    ['',    'Son ödəmə tarixi: 31 mart',                        `${+il + 1}-ci il`],
+    ['',    'Forma 101 · VM m.104–133 · e-taxes.gov.az',        ''],
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 6 }, { wch: 50 }, { wch: 18 }];
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Forma 101');
+
+  // ── Sheet 2: Rüblük Avans ──────────────────────────────────────────────
+  const avansBase = fmt(hes / 4);
+  const avansRows = [
+    [`Rüblük Cari Ödənişlər — ${il}-ci il`],
+    [],
+    ['Rüb', 'Son tarix', 'Gözlənilən avans (AZN)', 'Ödənilmiş'],
+    ['I rüb',   `15 mart ${il}`,       avansBase, ''],
+    ['II rüb',  `15 iyun ${il}`,       avansBase, ''],
+    ['III rüb', `15 sentyabr ${il}`,   avansBase, ''],
+    ['IV rüb',  `15 dekabr ${il}`,     avansBase, ''],
+    ['CƏMİ',   '',                    fmt(avansBase * 4), fmt(calc.cari || 0)],
+    [],
+    ['', 'Not: Cari ödəniş ötən ilin vergisinin 25%-i əsasında hesablana bilər (VM m.151)', '', ''],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(avansRows);
+  ws2['!cols'] = [{ wch: 10 }, { wch: 22 }, { wch: 24 }, { wch: 14 }];
+  ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Rüblük Avans');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
 module.exports = { generateBeyanname, generateBeyannameSV, generateBeyannameTorpaq,
                    generateBeyannameEmlakIllik, generateBeyannameYol,
-                   generateBeyannameAksizAvto, generateBeyannameEdv };
+                   generateBeyannameAksizAvto, generateBeyannameEdv,
+                   generateBeyannameMenfeet };
 
 // ── Sadələşdirilmiş Vergi Bəyannaməsi Excel ───────────────────────────────
 function generateBeyannameSV(data) {

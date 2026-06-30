@@ -50,7 +50,7 @@ vergi3/
 | `sabit` | Sabit Məbləğ Vergisi | ✅ | Bərbər, taksi, tikişçi... |
 | `torpaq` | Torpaq Vergisi | ✅ | İllik, 2 ödəniş |
 | `emlak-illik` | Əmlak Vergisi (İllik) | ✅ | Mənzil, qaraj, qeyri |
-| `menfeet` | Mənfəət Vergisi | 🔒 | Hüquqi şəxs — gələcəkdə |
+| `menfeet` | Mənfəət Vergisi | ✅ | Forma 101, 20%/30%, zərər keçirməsi, Excel |
 | `edv` | ƏDV | ✅ | Forma 400 wizard, giriş/çıxış, Excel |
 
 ---
@@ -116,12 +116,12 @@ DSMF işçi payı — Rejim A:
 | `yol` | `BeyannameYolVergisi` | `POST /api/beyanname/yol` |
 | `aksiz` | `BeyannameAksizAvto` | `POST /api/beyanname/aksiz-avto` |
 | `edv` | `BeyannameEdv` | `POST /api/beyanname/edv` |
+| `menfeet` | `BeyannameMenfeet` | `POST /api/beyanname/menfeet` |
 
 ## Qalan İşlər 🔜
 
-- [ ] Mənfəət Vergisi modulu (vergiler.js + calc.js + beyanname.js + excel.js + server.js)
 - [ ] Mobile sidebar (560px-dən aşağı gizlənir, açmaq üçün düymə yoxdur)
-- [ ] Hüquqi şəxslər bölməsi (TV, ƏV, Aksiz, Mədən vergisi rəsmi bəyannamələri)
+- [ ] Hüquqi şəxslər bölməsi (Mədən vergisi, gömrük rəsmi bəyannamələri)
 
 ---
 

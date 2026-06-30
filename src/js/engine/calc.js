@@ -315,6 +315,18 @@ function calcSabitMeblег({ feal, zona, oturacaq, ton }) {
     return { vergi, dsmf, its, cumle, illik: cumle * 12 };
 }
 
+function calcMenfeet({ gelir = 0, xercler = 0, amortz = 0, nov = 'umumi', cari = 0, menbe = 0 }) {
+    const derece = nov === 'bank' ? 0.30 : 0.20;
+    const baza   = Math.max(0, gelir - xercler - amortz);
+    const hesablanmis = baza * derece;
+    const kreditler  = cari + menbe;
+    const odenilesek = Math.max(0, hesablanmis - kreditler);
+    const artiq      = Math.max(0, kreditler - hesablanmis);
+    const effPct     = gelir > 0 ? (hesablanmis / gelir) * 100 : 0;
+
+    return { gelir, xercler, amortz, nov, derece, baza, hesablanmis, cari, menbe, kreditler, odenilesek, artiq, effPct };
+}
+
 function calcEdv({ satislar18 = 0, satislar0 = 0, satislarAzad = 0, alislar18 = 0, artiqOdenis = 0 }) {
     const cixisEdv   = satislar18 * 0.18;
     const girisEdv   = alislar18  * 0.18;
@@ -334,7 +346,7 @@ if (typeof window !== 'undefined') {
         calcMaas, calcIcare, calcDividend, calcSv,
         calcAksizAvto, calcAksizYanacaq, calcAksizTutun, calcAksizSpirt,
         calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег,
-        calcEdv
+        calcEdv, calcMenfeet
     };
 }
 if (typeof module !== 'undefined') {
@@ -342,6 +354,6 @@ if (typeof module !== 'undefined') {
         calcMaas, calcIcare, calcDividend, calcSv,
         calcAksizAvto, calcAksizYanacaq, calcAksizTutun, calcAksizSpirt,
         calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег,
-        calcEdv
+        calcEdv, calcMenfeet
     };
 }

@@ -582,36 +582,74 @@ const VERGILER = [
   },
 
   // ─────────────────────────────────────────────────────────────────────────
-  // 7. MƏNFƏƏT VERGİSİ (hüquqi şəxs — passiv kart)
+  // 7. MƏNFƏƏT VERGİSİ
   // ─────────────────────────────────────────────────────────────────────────
   {
     id: 'menfeet',
     ad: 'Mənfəət Vergisi',
     emoji: '🏢',
     nov: 'dovlet',
-    aktiv: false,
-    madde: 'VM m.104–110',
-    qisa: 'Hüquqi şəxslər üçün — bu layihə fiziki şəxslərə fokuslanıb',
+    aktiv: true,
+    madde: 'VM m.104–133',
+    qisa: 'Hüquqi şəxsin (MMC, ASC) illik xalis mənfəəti üzərindən 20%',
 
     izahat: {
-      neDir: 'Hüquqi şəxslərin (MMC, SC, ASC) xalis mənfəətindən tutulur. Dərəcə: ümumi 20%, bank / sığorta 30%. Bu platforma fiziki şəxslər üçün nəzərdə tutulub — mənfəət vergisi hesablaması mühasibat uçotu tələb edir.',
-      kimOdeyir: 'VÖEN-li hüquqi şəxslər: MMC, ASC, SC, kooperativlər, xarici şirkətlərin filialları.',
-      neZamanTetbiq: 'İllik bəyannamə — vergi ilindən sonrakı mart ayının 31-nə qədər. Rüblük avans ödənişlər tələb oluna bilər.',
+      neDir: 'Hüquqi şəxslərin (MMC, ASC, SC, filialların) hesabat ili ərzindəki vergitutma bazasından tutulur. Vergitutma bazası = ümumi gəlir − ümumi xərclər (VM m.104). Dərəcə: 20% (bank/sığorta üçün 30%).',
+      kimOdeyir: 'Azərbaycanda qeydiyyatlı hüquqi şəxslər: MMC, ASC, SC, kooperativlər, xarici şirkətlərin daimi nümayəndəlikləri (VM m.104).',
+      neZamanTetbiq: 'İllik bəyannamə — vergi ilindən sonrakı ilin mart ayının 31-nə qədər (Forma 101). Rüblük cari ödəniş: hər rübdən sonrakı ayın 15-nə qədər (mart, iyun, sentyabr, dekabr).',
       dərəcələr: [
-        { ad: 'Ümumi hüquqi şəxs', dərəcə: '20%', sert: 'VM m.105' },
-        { ad: 'Bank / sığorta',    dərəcə: '30%', sert: 'VM m.105' },
+        { ad: 'Ümumi hüquqi şəxs (MMC, ASC, SC)', dərəcə: '20%', sert: 'VM m.105.1' },
+        { ad: 'Bank, kredit təşkilatı, sığorta',   dərəcə: '30%', sert: 'VM m.105.2' },
+        { ad: 'Xarici mənbədən dividendlər',        dərəcə: '10%', sert: 'VM m.105.3' },
+        { ad: 'Qeyri-rezident hüquqi şəxs (mənbədə tutulur)', dərəcə: '10%', sert: 'VM m.125' },
       ],
-      formula: 'Mənfəət vergisi = (gəlir − xərclər − amortizasiya − güzəştlər) × 20%. Mühasibat uçotu tələb edir.',
-      nümunələr: [],
-      güzəştlər: [],
+      formula: 'Vergitutma bazası = Ümumi gəlir − Gəlirdən çıxılan xərclər\nMənfəət vergisi = Vergitutma bazası × 20%\nÖdəniləcək = Mənfəət vergisi − Cari ödənişlər − Mənbədə tutulmuş vergilər',
+      nümunələr: [
+        {
+          başlıq: 'Sadə MMC',
+          izah: 'İllik gəlir 500 000 AZN, xərclər 380 000 AZN, amortizasiya 20 000 AZN',
+          meblug: 500000,
+          netMeblug: 20000,
+          detail: 'Baza: 500 000 − 380 000 − 20 000 = 100 000 AZN → Vergi: 100 000 × 20% = 20 000 AZN',
+        },
+        {
+          başlıq: 'Cari ödənişlər hesaba alınır',
+          izah: 'Mənfəət vergisi 50 000 AZN, il ərzində cari ödəniş 35 000 AZN',
+          meblug: 250000,
+          netMeblug: 15000,
+          detail: 'Ödəniləcək: 50 000 − 35 000 = 15 000 AZN (mart 31-nə qədər)',
+        },
+      ],
+      güzəştlər: [
+        'İnvestisiya güzəşti: yeni avadanlıq alınarkən ödənilmiş məbləğin 100%-i xərclərə aid edilir (VM m.114)',
+        'Elmi-tədqiqat xərcləri: faktiki xərcin 150%-i gəlirdən çıxılır (VM m.109)',
+        'Zərər köçürülməsi: cari il zərərinin gələn 5 il ərzinə keçirilməsi (VM m.130)',
+        'Yeni yaradılmış MMC: fəaliyyətin ilk 3 ilindəki güzəştli rejimlər',
+      ],
       tələlər: [
-        'Bu vergi hüquqi şəxslər üçündür — VÖEN tələb edir.',
-        'Fiziki şəxs fərdi sahibkar kimi qeydiyyatdan keçsə belə, mənfəət vergisi deyil, gəlir vergisi ödəyir.',
+        'Kapital xərcləri (avadanlıq, tikinti) birbaşa xərclərə yazılmır — amortizasiya ilə silinir (VM m.114)',
+        'Şəxsi xərclər (mülkədar şirkəti avtosu, şəxsi telefon) tanınmır — gizli dividend sayılır',
+        'Cari ödəniş gecikdirilərsə: aylıq 0.1% faiz + cərimə',
+        'ƏDV-dən azad satışlar mənfəət vergisindən azad deyil — bu iki vergi müstəqildir',
+        'Transfert qiymətləndirməsi: bağlı tərəflərlə əməliyyatlar bazar qiyməti ilə müqayisə edilir (VM m.127)',
+        'Xarici valyutada xərclər məzənnə fərqi ilə yenidən qiymətləndirilir',
       ],
-      faydalıMəlumat: 'Hüquqi şəxslər üçün peşəkar mühasib xidməti tövsiyə edilir — mənfəət vergisi hesablaması mürəkkəbdir.',
+      faydalıMəlumat: 'Forma 101 (illik bəyannamə) e-taxes.gov.az vasitəsilə təqdim edilir. Peşəkar mühasib xidməti tövsiyə edilir — MHBS/IFRS ilə vergi uçotu arasındakı fərqlər (müvəqqəti fərqlər, təxirə salınmış vergi) mürəkkəbdir.',
     },
 
-    options: [],
+    options: [
+      { id: 'mf-gelir',    label: 'Ümumi gəlir (AZN)',           type: 'number', placeholder: '500000', min: 0 },
+      { id: 'mf-xercler', label: 'Gəlirdən çıxılan xərclər (AZN)', type: 'number', placeholder: '380000', min: 0 },
+      { id: 'mf-amortz',  label: 'Amortizasiya xərcləri (AZN)',  type: 'number', placeholder: '0',      min: 0 },
+      { id: 'mf-nov',     label: 'Şirkət növü',                  type: 'select',
+        secimler: [
+          { value: 'umumi',   label: 'Ümumi (MMC, ASC) — 20%' },
+          { value: 'bank',    label: 'Bank / Sığorta — 30%' },
+        ],
+      },
+      { id: 'mf-cari',    label: 'Cari ödənişlər (il ərzində)',  type: 'number', placeholder: '0',      min: 0 },
+      { id: 'mf-menbe',   label: 'Mənbədə tutulmuş vergi',       type: 'number', placeholder: '0',      min: 0 },
+    ],
   },
 
   // ─────────────────────────────────────────────────────────────────────────

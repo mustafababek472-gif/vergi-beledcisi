@@ -188,6 +188,7 @@ const App = (() => {
         'yol':         () => typeof BeyannameYolVergisi !== 'undefined' && BeyannameYolVergisi.init,
         'aksiz':       () => typeof BeyannameAksizAvto  !== 'undefined' && BeyannameAksizAvto.init,
         'edv':         () => typeof BeyannameEdv        !== 'undefined' && BeyannameEdv.init,
+        'menfeet':     () => typeof BeyannameMenfeet    !== 'undefined' && BeyannameMenfeet.init,
       };
 
       panel.querySelectorAll('.bey-tax-panel, .bey-no-wizard').forEach(p => p.style.display = 'none');
@@ -646,7 +647,8 @@ const App = (() => {
         case 'sabit':       html = calcSabit();       break;
         case 'torpaq':      html = calcTorpaq();      break;
         case 'emlak-illik': html = calcEmlakIllik();  break;
-        case 'edv':         html = calcEdvUI();       break;
+        case 'edv':         html = calcEdvUI();        break;
+        case 'menfeet':     html = calcMenfeetUI();   break;
       }
       resultEl.innerHTML = html;
     } catch (e) {
@@ -966,6 +968,58 @@ const App = (() => {
     }
 
     return html + `<p class="disclaimer">ℹ️ 2026 Vergi Məcəlləsi · VM m.168 · <a href="https://e-taxes.gov.az">e-taxes.gov.az</a></p>`;
+  }
+
+  // ── calcMenfeetUI ─────────────────────────────────────────────────────────
+  function calcMenfeetUI() {
+    const gelir   = _v('mf-gelir');
+    const xercler = _v('mf-xercler');
+    const amortz  = _v('mf-amortz');
+    const nov     = _sv('mf-nov') || 'umumi';
+    const cari    = _v('mf-cari');
+    const menbe   = _v('mf-menbe');
+
+    if (!gelir) {
+      return '<div class="calc-placeholder">💡 Ümumi gəliri daxil edin</div>';
+    }
+
+    const r = VC.calcMenfeet({ gelir, xercler, amortz, nov, cari, menbe });
+    const derecePct = (r.derece * 100).toFixed(0);
+    const effStr    = r.effPct.toFixed(1);
+
+    let html = `<div class="result-box"><h4>📊 Mənfəət Vergisi — ${nov === 'bank' ? 'Bank/Sığorta (30%)' : 'Ümumi (20%)'}</h4>
+      <div class="r-section-label">GƏLİR VƏ XƏRCLƏR</div>
+      <div class="r-row"><span>Ümumi gəlir</span><span>${fmt(r.gelir)}</span></div>
+      ${r.xercler > 0 ? `<div class="r-row green"><span>Gəlirdən çıxılan xərclər</span><span>− ${fmt(r.xercler)}</span></div>` : ''}
+      ${r.amortz  > 0 ? `<div class="r-row green"><span>Amortizasiya xərcləri</span><span>− ${fmt(r.amortz)}</span></div>` : ''}
+      <div class="r-row"><span>Vergitutma bazası</span><span><strong>${fmt(r.baza)}</strong></span></div>
+      <div class="r-divider"></div>
+      <div class="r-section-label">VERGİ HESABLAMASI</div>
+      <div class="r-row red"><span>Mənfəət vergisi (${derecePct}%)</span><span>${fmt(r.hesablanmis)}</span></div>`;
+
+    if (r.cari > 0)  html += `<div class="r-row green"><span>Cari ödənişlər (il ərzində)</span><span>− ${fmt(r.cari)}</span></div>`;
+    if (r.menbe > 0) html += `<div class="r-row green"><span>Mənbədə tutulmuş vergi</span><span>− ${fmt(r.menbe)}</span></div>`;
+
+    html += '<div class="r-divider"></div>';
+
+    if (r.odenilesek > 0) {
+      html += `<div class="r-row total"><span>Ödəniləcək (mart 31-nə qədər)</span><span>${fmt(r.odenilesek)}</span></div>
+      <div class="r-row"><span>Effektiv vergi yükü</span><span>${effStr}%</span></div>
+      </div>
+      <div class="alert alert-warn">📅 Forma 101 — <strong>31 mart</strong>-a qədər e-taxes.gov.az vasitəsilə təqdim edin və ödəyin.</div>`;
+    } else if (r.artiq > 0) {
+      html += `<div class="r-row net"><span>Artıq ödəniş (geri qaytarılır)</span><span>${fmt(r.artiq)}</span></div>
+      </div>
+      <div class="alert alert-success">✅ Artıq ödəniş var — ${fmt(r.artiq)} geri qaytarılması tələb oluna bilər (VM m.87).</div>`;
+    } else {
+      html += `<div class="r-row net"><span>Ödəniləcək</span><span>0,00 ₼</span></div></div>`;
+    }
+
+    if (r.baza === 0 && r.gelir > 0) {
+      html += `<div class="alert alert-warn">⚠️ Xərclər gəlirdən artıqdır — zərər yaranıb. Bu zərər növbəti 5 il ərzinə keçirilə bilər (VM m.130).</div>`;
+    }
+
+    return html + `<p class="disclaimer">ℹ️ 2026 Vergi Məcəlləsi · VM m.104–133 · <a href="https://e-taxes.gov.az">e-taxes.gov.az</a></p>`;
   }
 
   // ── renderMaas ───────────────────────────────────────────────────────────

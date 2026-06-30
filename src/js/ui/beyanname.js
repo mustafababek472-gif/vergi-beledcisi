@@ -1324,3 +1324,218 @@ const BeyannameEdv = (() => {
 
   return { init };
 })();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BeyannameMenfeet — Mənfəət Vergisi Forma 101 Wizard
+// ═══════════════════════════════════════════════════════════════════════════
+const BeyannameMenfeet = (() => {
+  'use strict';
+
+  let st = {}, step = 1;
+
+  function init(container) {
+    const now = new Date();
+    st = {
+      voen: '', ad: '',
+      il: now.getFullYear() - 1,
+      nov: 'umumi',
+      gelir: '', xercler: '', amortz: '',
+      cari: '', menbe: '',
+    };
+    step = 1;
+    render(container);
+  }
+
+  function fmt(n) {
+    if (!n || isNaN(n)) return '0,00 ₼';
+    return (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
+  }
+  function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
+  function calcMV() {
+    const g  = +st.gelir   || 0;
+    const x  = +st.xercler || 0;
+    const am = +st.amortz  || 0;
+    const d  = st.nov === 'bank' ? 0.30 : 0.20;
+    const baza = Math.max(0, g - x - am);
+    const hes  = baza * d;
+    const kr   = (+st.cari || 0) + (+st.menbe || 0);
+    return {
+      g, x, am, d, baza, hes, kr,
+      odenilesek: Math.max(0, hes - kr),
+      artiq:      Math.max(0, kr  - hes),
+      zerer:      g > 0 && baza === 0,
+      effPct:     g > 0 ? (hes / g * 100).toFixed(1) : '0.0',
+    };
+  }
+
+  function prog() {
+    const steps = ['Şirkət', 'Gəlir & Xərclər', 'Ödənişlər + Yekun'];
+    return `<div class="bey-progress">${steps.map((s, i) => `
+      <div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}">
+        <div class="bey-step-dot">${i+1<step?'✓':i+1}</div>
+        <div class="bey-step-lbl">${s}</div>
+      </div>${i<steps.length-1?'<div class="bey-step-line"></div>':''}`).join('')}
+    </div>`;
+  }
+
+  function renderStep() {
+    if (step === 1) return stepSirket();
+    if (step === 2) return stepGelir();
+    if (step === 3) return stepOdenisYekun();
+    return '';
+  }
+
+  function stepSirket() {
+    const now = new Date();
+    const ilOptions = [now.getFullYear()-1, now.getFullYear()-2].map(y =>
+      `<option value="${y}" ${st.il == y ? 'selected' : ''}>${y}</option>`).join('');
+    return `
+      <h3 class="bey-title">Şirkət məlumatları</h3>
+      <p class="bey-sub">Forma 101 — İllik Mənfəət Vergisi Bəyannaməsi</p>
+      <div class="bey-grid2">
+        <div class="bey-field">
+          <label>VÖEN</label>
+          <input id="mv-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
+        </div>
+        <div class="bey-field">
+          <label>Şirkət adı</label>
+          <input id="mv-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
+        </div>
+        <div class="bey-field">
+          <label>Hesabat ili</label>
+          <select id="mv-il" class="bey-input">${ilOptions}</select>
+        </div>
+        <div class="bey-field">
+          <label>Şirkət növü</label>
+          <select id="mv-nov" class="bey-input">
+            <option value="umumi" ${st.nov==='umumi'?'selected':''}>MMC / ASC / SC — 20%</option>
+            <option value="bank"  ${st.nov==='bank' ?'selected':''}>Bank / Sığorta — 30%</option>
+          </select>
+        </div>
+      </div>`;
+  }
+
+  function stepGelir() {
+    return `
+      <h3 class="bey-title">Gəlir və xərclər</h3>
+      <p class="bey-sub">Vergitutma bazası = Gəlir − Xərclər − Amortizasiya (VM m.104)</p>
+      <div class="bey-field">
+        <label>Ümumi gəlir (AZN)</label>
+        <input type="number" id="mv-gelir" class="bey-input" value="${st.gelir}" placeholder="0" min="0">
+        <span class="bey-sub">Satışdan gəlir + qeyri-əməliyyat gəlirləri</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>Gəlirdən çıxılan xərclər (AZN)</label>
+        <input type="number" id="mv-xercler" class="bey-input" value="${st.xercler}" placeholder="0" min="0">
+        <span class="bey-sub">Əmək haqqı, materiallar, icarə, xidmətlər (VM m.108–118)</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>Amortizasiya xərcləri (AZN)</label>
+        <input type="number" id="mv-amortz" class="bey-input" value="${st.amortz}" placeholder="0" min="0">
+        <span class="bey-sub">Əsas vəsaitlər üzrə amortizasiya (VM m.114)</span>
+      </div>`;
+  }
+
+  function stepOdenisYekun() {
+    const c = calcMV();
+    const dPct = (c.d * 100).toFixed(0);
+    return `
+      <h3 class="bey-title">Ödənişlər və yekun</h3>
+      <div class="bey-field">
+        <label>İl ərzindəki cari (avans) ödənişlər (AZN)</label>
+        <input type="number" id="mv-cari" class="bey-input" value="${st.cari}" placeholder="0" min="0">
+        <span class="bey-sub">Rüblük avans: mart, iyun, sentyabr, dekabr 15-ə qədər</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>Mənbədə tutulmuş vergi (AZN)</label>
+        <input type="number" id="mv-menbe" class="bey-input" value="${st.menbe}" placeholder="0" min="0">
+        <span class="bey-sub">Qeyri-rezidentlərə ödənişlərdən tutulmuş vergi (VM m.125)</span>
+      </div>
+
+      <div class="edv-yekun" style="margin-top:20px">
+        <div class="edv-yekun-title">📊 ${st.il} — Mənfəət Vergisi Yekunu</div>
+        <div class="r-row"><span>Ümumi gəlir</span><span>${fmt(c.g)}</span></div>
+        ${c.x  > 0 ? `<div class="r-row green"><span>Xərclər</span><span>− ${fmt(c.x)}</span></div>`  : ''}
+        ${c.am > 0 ? `<div class="r-row green"><span>Amortizasiya</span><span>− ${fmt(c.am)}</span></div>` : ''}
+        <div class="r-row"><span>Vergitutma bazası</span><span><strong>${fmt(c.baza)}</strong></span></div>
+        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
+        <div class="r-row red"><span>Mənfəət vergisi (${dPct}%)</span><span>${fmt(c.hes)}</span></div>
+        ${c.kr > 0 ? `<div class="r-row green"><span>Kreditlər (cari + mənbə)</span><span>− ${fmt(c.kr)}</span></div>` : ''}
+        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
+        ${c.odenilesek > 0
+          ? `<div class="r-row total"><span>Ödəniləcək (31 mart)</span><span>${fmt(c.odenilesek)}</span></div>`
+          : `<div class="r-row net"><span>Artıq ödəniş (geri qaytarılır)</span><span>${fmt(c.artiq)}</span></div>`
+        }
+        ${c.zerer ? `<div style="margin-top:8px;font-size:12px;color:var(--accent)">⚠️ Zərər — növbəti 5 ilə keçirilə bilər (VM m.130)</div>` : ''}
+      </div>`;
+  }
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="bey-wizard">
+        ${prog()}
+        <div class="bey-body">${renderStep()}</div>
+        <div class="bey-nav">
+          ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
+          ${step < 3
+            ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
+            : `<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
+        </div>
+      </div>`;
+    container.querySelector('#bey-back')?.addEventListener('click', () => { step--; render(container); });
+    container.querySelector('#bey-next')?.addEventListener('click', () => { if (saveStep()) { step++; render(container); } });
+    container.querySelector('#bey-dl')?.addEventListener('click', e => download(e.currentTarget, container));
+  }
+
+  function saveStep() {
+    if (step === 1) {
+      st.voen = val('mv-voen');
+      st.ad   = val('mv-ad');
+      st.il   = +val('mv-il') || new Date().getFullYear() - 1;
+      st.nov  = val('mv-nov') || 'umumi';
+      if (!st.voen) { alert('VÖEN daxil edin.'); return false; }
+    }
+    if (step === 2) {
+      st.gelir   = val('mv-gelir');
+      st.xercler = val('mv-xercler');
+      st.amortz  = val('mv-amortz');
+      if (!st.gelir) { alert('Ümumi gəliri daxil edin.'); return false; }
+    }
+    if (step === 3) {
+      st.cari  = val('mv-cari');
+      st.menbe = val('mv-menbe');
+    }
+    return true;
+  }
+
+  async function download(btn, container) {
+    if (!saveStep()) return;
+    btn.textContent = '⏳ Hazırlanır...';
+    btn.disabled = true;
+    try {
+      const c = calcMV();
+      const res = await fetch('/api/beyanname/menfeet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...st, calc: c }),
+      });
+      if (!res.ok) throw new Error('Server xətası');
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url;
+      a.download = `MenfeetVergisi_Forma101_${st.il}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      btn.textContent = '✅ Yükləndi!';
+      setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
+    } catch (e) {
+      alert('Xəta: ' + e.message);
+      btn.textContent = '⬇ Excel Yüklə';
+      btn.disabled = false;
+    }
+  }
+
+  return { init };
+})();
