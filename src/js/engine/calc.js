@@ -114,11 +114,11 @@ function calcIcare({ meblug, mulkNov, icereciNov }) {
 }
 
 function calcDividend({ meblug, nov }) {
-    const derece = 0.10;
-    const vergi = meblug * 0.10;
+    const derece = 0.05;
+    const vergi = meblug * derece;
 
     return {
-        meblug, derece: 0.10, vergi, net: meblug - vergi
+        meblug, nov, derece, vergi, net: meblug - vergi
     };
 }
 
@@ -139,7 +139,7 @@ function calcSv({ nov, dovriyye, posVar, nagd, posMeblug }) {
     }
 
     const heddTest = (nov === 'umumi') ? (posVar ? dovriyye * 0.5 : dovriyye) : (nagd + posMeblug);
-    const edvXeberdariq = (nov === 'umumi' && heddTest > 200000);
+    const edvXeberdariq = heddTest > 200000;
 
     const esasDovriyye = nov === 'umumi' ? dovriyye : (nagd + posMeblug);
     const dsmf = Math.min(400, Math.max(60, esasDovriyye * 0.02));

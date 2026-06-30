@@ -18,7 +18,7 @@ const Beyanname = (() => {
   function reset() {
     state = {
       step: 1,
-      il: 2025,
+      il: new Date().getFullYear() - 1,
       ad: '', soyad: '', ataAdi: '', fin: '', voen: '', vergiOrgani: '',
       rejim: 'A', esasIs: true, qeyriRez: false,
       statuslar: { sehid: false, qahraman: false, elil: false, kocgun: false, himaye: false },
@@ -103,8 +103,9 @@ const Beyanname = (() => {
         <div class="bey-field">
           <label>Hesabat ili</label>
           <select id="b-il" class="bey-input">
-            <option value="2025" ${state.il == 2025 ? 'selected' : ''}>2025</option>
-            <option value="2024" ${state.il == 2024 ? 'selected' : ''}>2024</option>
+            ${[new Date().getFullYear()-1, new Date().getFullYear()-2].map(y =>
+              `<option value="${y}" ${state.il == y ? 'selected' : ''}>${y}</option>`
+            ).join('')}
           </select>
         </div>
       </div>
@@ -414,7 +415,7 @@ const Beyanname = (() => {
       state.ataAdi = val('b-ata');
       state.fin = val('b-fin');
       state.voen = val('b-voen');
-      state.il = +val('b-il') || 2025;
+      state.il = +val('b-il') || new Date().getFullYear() - 1;
       state.vergiOrgani = val('b-organ');
       state.esasIs = chkVal('b-esasis');
       state.qeyriRez = chkVal('b-qeyrirez');
@@ -485,9 +486,10 @@ const Beyanname = (() => {
       a.download = `GV_Beyanname_${state.il}_${state.soyad || 'noname'}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
+      btn.textContent = '✅ Yükləndi!';
+      setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
     } catch (e) {
       alert('Xəta: ' + e.message);
-    } finally {
       btn.textContent = '⬇ Excel Yüklə';
       btn.disabled = false;
     }
@@ -500,4 +502,610 @@ const Beyanname = (() => {
   }
 
   return { init };
+})();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BeyannameSV — Sadələşdirilmiş Vergi Bəyannaməsi Wizard (VM 218-220)
+// ══════════════════════════════════════════════════════════════════════════════
+'use strict';
+
+const BeyannameSV = (() => {
+
+  const VERGI_ORGANLARI = [
+    'Bakı şəhəri — Binəqədi','Bakı şəhəri — Nəsimi','Bakı şəhəri — Nərimanov',
+    'Bakı şəhəri — Nizami','Bakı şəhəri — Sabunçu','Bakı şəhəri — Suraxanı',
+    'Bakı şəhəri — Xətai','Bakı şəhəri — Xəzər','Bakı şəhəri — Yasamal',
+    'Gəncə şəhəri','Sumqayıt şəhəri','Mingəçevir şəhəri',
+    'Abşeron rayon','Ağcabədi rayon','Ağdam rayon','Digər rayon/şəhər'
+  ];
+
+  let state = {};
+
+  function reset() {
+    state = {
+      step: 1,
+      // Bölmə 1
+      voen: '', ad: '', soyad: '', ataAdi: '', tel: '',
+      beyNov: 'cari', rub: 1, il: new Date().getFullYear(), vergiOrgani: '',
+      // Bölmə 2
+      fealiyyetNov: 'adi',
+      ay1: '', ay2: '', ay3: '',
+      satishKanar: '',
+      // Bölmə 3 — güzəştlər
+      mikroSahibkar: false, dsmfOdenilmis: '',
+      naxcivanAzad: false,
+    };
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function render(container) {
+    container.innerHTML = `
+      <div class="bey-wizard">
+        ${renderProgress()}
+        <div class="bey-body" id="bey-body">
+          ${renderStep()}
+        </div>
+        <div class="bey-nav">
+          ${state.step > 1
+            ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>`
+            : '<span></span>'}
+          ${state.step < 4
+            ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
+            : `<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
+        </div>
+      </div>`;
+
+    bindNav(container);
+  }
+
+  function renderProgress() {
+    const steps = ['Şəxsi məlumat', 'Dövriyyə', 'Güzəştlər', 'Yekun'];
+    return `<div class="bey-progress">
+      ${steps.map((s, i) => `
+        <div class="bey-step ${i + 1 === state.step ? 'active' : ''} ${i + 1 < state.step ? 'done' : ''}">
+          <div class="bey-step-dot">${i + 1 < state.step ? '✓' : i + 1}</div>
+          <div class="bey-step-lbl">${s}</div>
+        </div>`).join('<div class="bey-step-line"></div>')}
+    </div>`;
+  }
+
+  function renderStep() {
+    if (state.step === 1) return step1();
+    if (state.step === 2) return step2();
+    if (state.step === 3) return step3();
+    if (state.step === 4) return step4();
+    return '';
+  }
+
+  // ── Step 1: Şəxsi məlumat ──────────────────────────────────────────────────
+  function step1() {
+    const orgOpts = VERGI_ORGANLARI.map(o =>
+      `<option value="${o}" ${state.vergiOrgani === o ? 'selected' : ''}>${o}</option>`).join('');
+    const rubOpts = [1,2,3,4].map(r =>
+      `<option value="${r}" ${state.rub == r ? 'selected' : ''}>${r}-ci rüb</option>`).join('');
+    return `
+      <h3 class="bey-title">Şəxsi məlumatlar</h3>
+      <p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır, serverə göndərilmir.</p>
+
+      <div class="bey-grid2">
+        <div class="bey-field">
+          <label>VÖEN</label>
+          <input id="sv-voen" class="bey-input" value="${state.voen}" placeholder="1234567890" maxlength="10">
+        </div>
+        <div class="bey-field">
+          <label>Telefon</label>
+          <input id="sv-tel" class="bey-input" value="${state.tel}" placeholder="+994 50 000 00 00">
+        </div>
+        <div class="bey-field">
+          <label>Ad</label>
+          <input id="sv-ad" class="bey-input" value="${state.ad}" placeholder="Əli">
+        </div>
+        <div class="bey-field">
+          <label>Soyad</label>
+          <input id="sv-soyad" class="bey-input" value="${state.soyad}" placeholder="Məmmədov">
+        </div>
+        <div class="bey-field">
+          <label>Ata adı</label>
+          <input id="sv-ata" class="bey-input" value="${state.ataAdi}" placeholder="Rəşid">
+        </div>
+        <div class="bey-field">
+          <label>Bəyannamə növü</label>
+          <select id="sv-bey-nov" class="bey-input">
+            <option value="cari" ${state.beyNov === 'cari' ? 'selected' : ''}>Cari (ilk dəfə)</option>
+            <option value="deqiqlesdirmis" ${state.beyNov === 'deqiqlesdirmis' ? 'selected' : ''}>Dəqiqləşdirilmiş</option>
+          </select>
+        </div>
+        <div class="bey-field">
+          <label>Hesabat rübü</label>
+          <select id="sv-rub" class="bey-input">${rubOpts}</select>
+        </div>
+        <div class="bey-field">
+          <label>Hesabat ili</label>
+          <select id="sv-il" class="bey-input">
+            <option value="2026" ${state.il == 2026 ? 'selected' : ''}>2026</option>
+            <option value="2025" ${state.il == 2025 ? 'selected' : ''}>2025</option>
+          </select>
+        </div>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>Vergi orqanı</label>
+        <select id="sv-organ" class="bey-input">${orgOpts}</select>
+      </div>`;
+  }
+
+  // ── Step 2: Dövriyyə ───────────────────────────────────────────────────────
+  function step2() {
+    const rubAylar = getRubAylar();
+    return `
+      <h3 class="bey-title">Dövriyyə məlumatları</h3>
+      <p class="bey-sub">${state.il}-ci il, ${state.rub}-ci rüb — ${rubAylar.join(' / ')}</p>
+
+      <div class="bey-field" style="margin-bottom:16px">
+        <label>Fəaliyyət növü</label>
+        <select id="sv-feal" class="bey-input">
+          <option value="adi"   ${state.fealiyyetNov === 'adi'   ? 'selected' : ''}>Adi (VM 220.1) — 2%</option>
+          <option value="iase"  ${state.fealiyyetNov === 'iase'  ? 'selected' : ''}>İctimai iaşə (VM 220.1-1)</option>
+          <option value="merc"  ${state.fealiyyetNov === 'merc'  ? 'selected' : ''}>Mərc oyunları operator — 6%</option>
+          <option value="merc-satici" ${state.fealiyyetNov === 'merc-satici' ? 'selected' : ''}>Mərc oyunları satıcısı — 4%</option>
+        </select>
+      </div>
+
+      <div class="bey-section">
+        <div class="bey-section-title">📦 Aylıq dövriyyə (AZN) — 801–803</div>
+        <p class="bey-sub">Hər ay üçün mal/iş/xidmət dövriyyəsi.</p>
+        <div class="bey-grid2">
+          <div class="bey-field">
+            <label>${rubAylar[0]} (sətir 801)</label>
+            <input type="number" id="sv-ay1" class="bey-input" value="${state.ay1}" min="0" placeholder="0">
+          </div>
+          <div class="bey-field">
+            <label>${rubAylar[1]} (sətir 802)</label>
+            <input type="number" id="sv-ay2" class="bey-input" value="${state.ay2}" min="0" placeholder="0">
+          </div>
+          <div class="bey-field">
+            <label>${rubAylar[2]} (sətir 803)</label>
+            <input type="number" id="sv-ay3" class="bey-input" value="${state.ay3}" min="0" placeholder="0">
+          </div>
+          <div class="bey-field">
+            <label>Satışdankənar gəlirlər (sətir 804.1)</label>
+            <input type="number" id="sv-kanar" class="bey-input" value="${state.satishKanar}" min="0" placeholder="0">
+            <span class="bey-sub">Mənbədə tutulmuş gəlirlər istisnadır.</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Step 3: Güzəştlər ─────────────────────────────────────────────────────
+  function step3() {
+    return `
+      <h3 class="bey-title">Azaldılmalar (sətir 807)</h3>
+      <p class="bey-sub">Varsa seçin — olmasa keçin.</p>
+
+      <div class="bey-section">
+        <div class="bey-checks">
+          <label class="bey-chk">
+            <input type="checkbox" id="sv-mikro" ${state.mikroSahibkar ? 'checked' : ''}>
+            Mikro sahibkarlıq subyektiyəm (DSMF güzəşti — sətir 807-2)
+          </label>
+          <label class="bey-chk" style="margin-top:8px">
+            <input type="checkbox" id="sv-naxcivan" ${state.naxcivanAzad ? 'checked' : ''}>
+            Naxçıvan MR / İşğaldan azad edilmiş ərazidə fəaliyyət göstərirəm (sətir 807.1 — 50%)
+          </label>
+        </div>
+
+        <div id="sv-dsmf-block" style="${state.mikroSahibkar ? '' : 'display:none'};margin-top:12px">
+          <div class="bey-field" style="max-width:280px">
+            <label>Bu rüb üzrə ödədiyin DSMF məbləği (AZN)</label>
+            <input type="number" id="sv-dsmf" class="bey-input" value="${state.dsmfOdenilmis}" min="0" placeholder="258.75">
+            <span class="bey-sub">Sertifikat/qəbzə əsasən. Bəyannamənin 806-cı sətiri + digər hissələrin vergi cəmindən çox ola bilməz.</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Step 4: Yekun ─────────────────────────────────────────────────────────
+  function step4() {
+    const c = doCalc();
+    const fmt = n => (+n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
+    const rubAylar = getRubAylar();
+
+    return `
+      <h3 class="bey-title">Bəyannamə yekunu</h3>
+      <p class="bey-sub">${state.il}-ci il · ${state.rub}-ci rüb · ${state.ad} ${state.soyad}</p>
+
+      <div class="bey-summary">
+        <div class="bey-sum-section">
+          <div class="bey-sum-label">I. DÖVRİYYƏ (sətir 804)</div>
+          ${sumRow(rubAylar[0] + ' (801)', fmt(+state.ay1 || 0))}
+          ${sumRow(rubAylar[1] + ' (802)', fmt(+state.ay2 || 0))}
+          ${sumRow(rubAylar[2] + ' (803)', fmt(+state.ay3 || 0))}
+          ${c.satishKanar > 0 ? sumRow('Satışdankənar (804.1)', fmt(c.satishKanar)) : ''}
+          ${sumRowBold('CƏMİ HASILAT (804)', fmt(c.hasilat))}
+        </div>
+
+        <div class="bey-sum-section">
+          <div class="bey-sum-label">II. VERGİ HESABLAMASI</div>
+          ${sumRow('Vergi dərəcəsi (805)', (c.dereceLabel))}
+          ${sumRow('Hesablanmış vergi (806)', fmt(c.hesablanmis))}
+          ${c.naxcivanAzad807 > 0 ? sumRow('Naxçıvan/Azad ərazidir (807.1)', '−' + fmt(c.naxcivanAzad807)) : ''}
+          ${c.dsmfGuzest > 0 ? sumRow('DSMF güzəşt (807-2)', '−' + fmt(c.dsmfGuzest)) : ''}
+        </div>
+
+        <div class="bey-sum-result ${c.odenilmeli > 0 ? 'borc' : ''}">
+          ${c.odenilmeli > 0
+            ? `<div class="bey-result-icon">⚠️</div>
+               <div class="bey-result-text">Ödənilməli vergi (810)</div>
+               <div class="bey-result-amt">${fmt(c.odenilmeli)}</div>`
+            : `<div class="bey-result-icon">✅</div>
+               <div class="bey-result-text">Ödənilməli vergi yoxdur</div>
+               <div class="bey-result-amt">0,00 ₼</div>`}
+        </div>
+      </div>
+
+      <div class="bey-info">
+        <strong>📋 Növbəti addım:</strong> Excel-i yükləyin → DVX elektron kabinetinə (e-taxes.gov.az) daxil olun → SV bəyannaməsini rəsmi olaraq təqdim edin.
+        <br><strong>📅 Son tarix:</strong> ${state.rub}-ci rübün bitməsindən sonrakı ayın <strong>20-si</strong>
+      </div>`;
+  }
+
+  function sumRow(label, val) {
+    return `<div class="bey-sum-row"><span>${label}</span><span>${val}</span></div>`;
+  }
+  function sumRowBold(label, val) {
+    return `<div class="bey-sum-row bold"><span>${label}</span><span>${val}</span></div>`;
+  }
+
+  // ── Hesablama ──────────────────────────────────────────────────────────────
+  function doCalc() {
+    const ay1 = +state.ay1 || 0;
+    const ay2 = +state.ay2 || 0;
+    const ay3 = +state.ay3 || 0;
+    const satishKanar = +state.satishKanar || 0;
+    const hasilat = ay1 + ay2 + ay3 + satishKanar;
+
+    let derece = 0.02;
+    let dereceLabel = '2%';
+    if (state.fealiyyetNov === 'iase') {
+      const maxAy = Math.max(ay1, ay2, ay3);
+      derece = maxAy > 200000 ? 0.08 : 0.02;
+      dereceLabel = maxAy > 200000 ? '8% (200k həddini aşıb)' : '2%';
+    } else if (state.fealiyyetNov === 'merc') {
+      derece = 0.06; dereceLabel = '6%';
+    } else if (state.fealiyyetNov === 'merc-satici') {
+      derece = 0.04; dereceLabel = '4%';
+    }
+
+    const hesablanmis = hasilat * derece;
+    const naxcivanAzad807 = state.naxcivanAzad ? hesablanmis * 0.5 : 0;
+    const maxDsmf = Math.max(0, hesablanmis - naxcivanAzad807);
+    const dsmfGuzest = state.mikroSahibkar ? Math.min(+state.dsmfOdenilmis || 0, maxDsmf) : 0;
+    const odenilmeli = Math.max(0, hesablanmis - naxcivanAzad807 - dsmfGuzest);
+
+    return { ay1, ay2, ay3, satishKanar, hasilat, derece, dereceLabel, hesablanmis, naxcivanAzad807, dsmfGuzest, odenilmeli };
+  }
+
+  function getRubAylar() {
+    const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+    const start = (state.rub - 1) * 3;
+    return AYLAR.slice(start, start + 3);
+  }
+
+  // ── Nav ────────────────────────────────────────────────────────────────────
+  function bindNav(container) {
+    container.querySelector('#bey-next')?.addEventListener('click', () => {
+      if (!saveStep()) return;
+      state.step++;
+      render(container);
+    });
+    container.querySelector('#bey-back')?.addEventListener('click', () => {
+      state.step--;
+      render(container);
+    });
+    container.querySelector('#bey-dl')?.addEventListener('click', () => download(container));
+
+    // Mikro sahibkar toggle
+    const mikroChk = container.querySelector('#sv-mikro');
+    if (mikroChk) {
+      mikroChk.addEventListener('change', () => {
+        const block = container.querySelector('#sv-dsmf-block');
+        if (block) block.style.display = mikroChk.checked ? '' : 'none';
+      });
+    }
+  }
+
+  function saveStep() {
+    if (state.step === 1) {
+      state.voen = val('sv-voen');
+      state.ad = val('sv-ad');
+      state.soyad = val('sv-soyad');
+      state.ataAdi = val('sv-ata');
+      state.tel = val('sv-tel');
+      state.beyNov = val('sv-bey-nov');
+      state.rub = +val('sv-rub') || 1;
+      state.il = +val('sv-il') || new Date().getFullYear();
+      state.vergiOrgani = val('sv-organ');
+    }
+    if (state.step === 2) {
+      state.fealiyyetNov = val('sv-feal');
+      state.ay1 = val('sv-ay1');
+      state.ay2 = val('sv-ay2');
+      state.ay3 = val('sv-ay3');
+      state.satishKanar = val('sv-kanar');
+      if (!state.ay1 && !state.ay2 && !state.ay3) {
+        alert('Ən azı bir ay üçün dövriyyə daxil edin.');
+        return false;
+      }
+    }
+    if (state.step === 3) {
+      state.mikroSahibkar = chkVal('sv-mikro');
+      state.dsmfOdenilmis = val('sv-dsmf');
+      state.naxcivanAzad = chkVal('sv-naxcivan');
+    }
+    return true;
+  }
+
+  function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+  function chkVal(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+
+  // ── Download ───────────────────────────────────────────────────────────────
+  async function download(container) {
+    const btn = container.querySelector('#bey-dl');
+    btn.textContent = '⏳ Hazırlanır...';
+    btn.disabled = true;
+
+    const c = doCalc();
+    try {
+      const payload = {
+        voen: state.voen, ad: state.ad, soyad: state.soyad, ataAdi: state.ataAdi,
+        tel: state.tel, beyNov: state.beyNov, rub: state.rub, il: state.il,
+        vergiOrgani: state.vergiOrgani, fealiyyetNov: state.fealiyyetNov,
+        ay1: +state.ay1 || 0, ay2: +state.ay2 || 0, ay3: +state.ay3 || 0,
+        satishKanar: +state.satishKanar || 0,
+        mikroSahibkar: state.mikroSahibkar, dsmfOdenilmis: +state.dsmfOdenilmis || 0,
+        naxcivanAzad: state.naxcivanAzad,
+        // Hesablanmış nəticələr
+        calc: c
+      };
+
+      const res = await fetch('/api/beyanname/sv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error('Server xətası');
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SV_Beyanname_${state.il}_R${state.rub}_${state.soyad || 'noname'}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      btn.textContent = '✅ Yükləndi!';
+      setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
+    } catch (e) {
+      alert('Xəta: ' + e.message);
+      btn.textContent = '⬇ Excel Yüklə';
+      btn.disabled = false;
+    }
+  }
+
+  // ── Public ─────────────────────────────────────────────────────────────────
+  function init(container) {
+    reset();
+    render(container);
+  }
+
+  return { init };
+})();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TORPAQ VERGİSİ HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+const BeyannameTorpaq = (() => {
+  const TARIFLER = {
+    senaye:  { baki: 0.06, gence: 0.04, diger: 0.02, rayon: 0.01 },
+    yasayis: { baki: 0.04, gence: 0.03, diger: 0.02, rayon: 0.01 },
+    bag:     { baki: 0.02, gence: 0.015, diger: 0.01, rayon: 0.005 },
+    kt:      { baki: 0.01, gence: 0.008, diger: 0.005, rayon: 0.003 }
+  };
+  const NOV_AD   = { senaye:'Sənaye/ticarət', yasayis:'Yaşayış məhəlləsi', bag:'Bağ/bağça', kt:'Kənd təsərrüfatı' };
+  const ERAZI_AD = { baki:'Bakı', gence:'Gəncə/Sumqayıt/Abşeron', diger:'Digər şəhər', rayon:'Rayon/kənd' };
+  let st={}, step=1;
+  const fmt=n=>(+n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₼';
+  const val=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const sr=(l,v)=>`<div class="bey-sum-row"><span>${l}</span><span>${v}</span></div>`;
+  const sb=(l,v)=>`<div class="bey-sum-row bold"><span>${l}</span><span>${v}</span></div>`;
+  function doCalc(){
+    const nov=st.nov||'senaye',erazi=st.erazi||'baki',sahe=+st.sahe||0;
+    const tarif=(TARIFLER[nov]||TARIFLER.senaye)[erazi]||0;
+    const guzestEmsali=nov==='kt'?0.5:1;
+    const bazaVergi=sahe*tarif,illik=bazaVergi*guzestEmsali;
+    return{nov,erazi,sahe,tarif,guzestEmsali,bazaVergi,illik,avqust:illik/2,noyabr:illik/2};
+  }
+  function prog(){
+    return['Şəxsi məlumat','Torpaq məlumatı','Yekun'].map((s,i)=>
+      `<div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}"><div class="bey-step-dot">${i+1<step?'✓':i+1}</div><div class="bey-step-lbl">${s}</div></div>`
+    ).join('<div class="bey-step-line"></div>');
+  }
+  function renderStep(){
+    if(step===1)return`<h3 class="bey-title">Şəxsi məlumatlar</h3><p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır.</p><div class="bey-grid2"><div class="bey-field"><label>VÖEN</label><input id="tv-voen" class="bey-input" value="${st.voen||''}" placeholder="1234567890" maxlength="10"></div><div class="bey-field"><label>Hesabat ili</label><select id="tv-il" class="bey-input"><option value="2026" ${st.il==2026?'selected':''}>2026</option><option value="2025" ${st.il==2025?'selected':''}>2025</option></select></div><div class="bey-field"><label>Ad</label><input id="tv-ad" class="bey-input" value="${st.ad||''}" placeholder="Əli"></div><div class="bey-field"><label>Soyad</label><input id="tv-soyad" class="bey-input" value="${st.soyad||''}" placeholder="Məmmədov"></div><div class="bey-field"><label>Ata adı</label><input id="tv-ata" class="bey-input" value="${st.ata||''}" placeholder="Rəşid"></div></div>`;
+    if(step===2)return`<h3 class="bey-title">Torpaq məlumatları</h3><div class="bey-grid2"><div class="bey-field"><label>Torpaq növü</label><select id="tv-nov" class="bey-input"><option value="senaye" ${st.nov==='senaye'?'selected':''}>Sənaye / Ticarət / Xidmət</option><option value="yasayis" ${st.nov==='yasayis'?'selected':''}>Yaşayış məhəlləsi torpağı</option><option value="bag" ${st.nov==='bag'?'selected':''}>Bağ / Bağça</option><option value="kt" ${st.nov==='kt'?'selected':''}>Kənd təsərrüfatı (50% güzəşt)</option></select></div><div class="bey-field"><label>Ərazisi</label><select id="tv-erazi" class="bey-input"><option value="baki" ${st.erazi==='baki'?'selected':''}>Bakı</option><option value="gence" ${st.erazi==='gence'?'selected':''}>Gəncə / Sumqayıt / Abşeron</option><option value="diger" ${st.erazi==='diger'?'selected':''}>Digər şəhər / qəsəbə</option><option value="rayon" ${st.erazi==='rayon'?'selected':''}>Rayon / kənd</option></select></div><div class="bey-field"><label>Sahə (m²)</label><input type="number" id="tv-sahe" class="bey-input" value="${st.sahe||''}" min="1" placeholder="500"></div></div>`;
+    const c=doCalc();
+    return`<h3 class="bey-title">Torpaq Vergisi Hesabatı</h3><p class="bey-sub">${st.il}-ci il · ${st.ad||''} ${st.soyad||''}</p><div class="bey-summary"><div class="bey-sum-section"><div class="bey-sum-label">TORPAQ MƏLUMATı</div>${sr('Torpaq növü',NOV_AD[c.nov]||c.nov)}${sr('Ərazisi',ERAZI_AD[c.erazi]||c.erazi)}${sr('Sahə',c.sahe.toLocaleString()+' m²')}${sr('Vergi tarifi',c.tarif+' AZN/m²/il')}${c.nov==='kt'?sr('KT güzəşti (−50%)','−'+fmt(c.bazaVergi-c.illik)):''}</div><div class="bey-sum-section"><div class="bey-sum-label">ÖDƏMƏ CƏDVƏLİ</div>${sb('İllik torpaq vergisi',fmt(c.illik))}${sr('I ödəniş — 15 Avqust',fmt(c.avqust))}${sr('II ödəniş — 15 Noyabr',fmt(c.noyabr))}</div><div class="bey-sum-result"><div class="bey-result-icon">🌿</div><div class="bey-result-text">İllik Torpaq Vergisi</div><div class="bey-result-amt">${fmt(c.illik)}</div></div></div><div class="bey-info"><strong>📋 Qeyd:</strong> Torpaq vergisi bələdiyyə bildirişi ilə göndərilir. Bu hesabat şəxsi uçot üçündür.<br><strong>📅 Ödəniş:</strong> 15 Avqust + 15 Noyabr (bərabər hissə)</div>`;
+  }
+  function saveStep(){
+    if(step===1){st.voen=val('tv-voen');st.ad=val('tv-ad');st.soyad=val('tv-soyad');st.ata=val('tv-ata');st.il=+val('tv-il')||2026;}
+    if(step===2){st.nov=val('tv-nov');st.erazi=val('tv-erazi');st.sahe=val('tv-sahe');if(!st.sahe||+st.sahe<=0){alert('Torpaq sahəsini daxil edin.');return false;}}
+    return true;
+  }
+  async function download(btn){
+    btn.textContent='⏳ Hazırlanır...';btn.disabled=true;
+    try{const res=await fetch('/api/beyanname/torpaq',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...st,calc:doCalc()})});if(!res.ok)throw new Error('Server xətası');const blob=await res.blob(),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Torpaq_${st.il}_${st.soyad||'hesabat'}.xlsx`;a.click();URL.revokeObjectURL(url);btn.textContent='✅ Yükləndi!';setTimeout(()=>{btn.textContent='⬇ Excel Yüklə';btn.disabled=false;},2500);}
+    catch(e){alert('Xəta: '+e.message);btn.textContent='⬇ Excel Yüklə';btn.disabled=false;}
+  }
+  function render(container){
+    container.innerHTML=`<div class="bey-wizard"><div class="bey-progress">${prog()}</div><div class="bey-body">${renderStep()}</div><div class="bey-nav">${step>1?'<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>':'<span></span>'}${step<3?'<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>':'<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>'}</div></div>`;
+    container.querySelector('#bey-back')?.addEventListener('click',()=>{step--;render(container);});
+    container.querySelector('#bey-next')?.addEventListener('click',()=>{if(saveStep()){step++;render(container);}});
+    container.querySelector('#bey-dl')?.addEventListener('click',e=>download(e.currentTarget));
+  }
+  return{init(container){st={voen:'',ad:'',soyad:'',ata:'',il:2026,nov:'senaye',erazi:'baki',sahe:''};step=1;render(container);}};
+})();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ƏMLAK VERGİSİ (İLLİK) HESABATI — fiziki şəxs
+// ─────────────────────────────────────────────────────────────────────────────
+const BeyannameEmlakIllik = (() => {
+  const TARIFLER={menzil:{baki:0.4,gence:0.3,diger:0.2,rayon:0.1},bag:{baki:0.2,gence:0.15,diger:0.1,rayon:0.05},qaraj:{baki:0.2,gence:0.15,diger:0.1,rayon:0.05},qeyri:{baki:1.0,gence:0.8,diger:0.5,rayon:0.3}};
+  const NOV_AD={menzil:'Mənzil',bag:'Bağ evi',qaraj:'Qaraj',qeyri:'Qeyri-yaşayış (ofis/mağaza)'};
+  const ERAZI_AD={baki:'Bakı',gence:'Gəncə/Sumqayıt',diger:'Digər şəhər',rayon:'Rayon/kənd'};
+  const ZONA_AD={etraf:'Ətraf zona (×0.7)',orta:'Orta zona (×1.0)',merkez:'Mərkəz zona (×1.5)'};
+  const ZONA_EMS={etraf:0.7,orta:1.0,merkez:1.5};
+  let st={},step=1;
+  const fmt=n=>(+n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₼';
+  const val=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const chk=id=>{const el=document.getElementById(id);return el?el.checked:false;};
+  const sr=(l,v)=>`<div class="bey-sum-row"><span>${l}</span><span>${v}</span></div>`;
+  const sb=(l,v)=>`<div class="bey-sum-row bold"><span>${l}</span><span>${v}</span></div>`;
+  function doCalc(){
+    const nov=st.nov||'menzil',erazi=st.erazi||'baki',sahe=+st.sahe||0,zona=st.zona||'orta',guzest=!!st.guzest;
+    const tarif=(TARIFLER[nov]||TARIFLER.menzil)[erazi]||0;
+    const zonaEms=erazi==='baki'?(ZONA_EMS[zona]||1.0):1.0;
+    const yasayis=nov!=='qeyri',vergiSahe=yasayis?Math.max(0,sahe-30):sahe;
+    const bazaVergi=vergiSahe*tarif*zonaEms,guzest30=guzest?30:0,illik=Math.max(0,bazaVergi-guzest30);
+    return{nov,erazi,zona,sahe,tarif,zonaEms,yasayis,vergiSahe,bazaVergi,guzest,guzest30,illik,avqust:illik/2,noyabr:illik/2};
+  }
+  function prog(){
+    return['Şəxsi məlumat','Əmlak məlumatı','Yekun'].map((s,i)=>
+      `<div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}"><div class="bey-step-dot">${i+1<step?'✓':i+1}</div><div class="bey-step-lbl">${s}</div></div>`
+    ).join('<div class="bey-step-line"></div>');
+  }
+  function renderStep(){
+    if(step===1)return`<h3 class="bey-title">Şəxsi məlumatlar</h3><p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır.</p><div class="bey-grid2"><div class="bey-field"><label>VÖEN</label><input id="ev-voen" class="bey-input" value="${st.voen||''}" placeholder="1234567890" maxlength="10"></div><div class="bey-field"><label>Hesabat ili</label><select id="ev-il" class="bey-input"><option value="2026" ${st.il==2026?'selected':''}>2026</option><option value="2025" ${st.il==2025?'selected':''}>2025</option></select></div><div class="bey-field"><label>Ad</label><input id="ev-ad" class="bey-input" value="${st.ad||''}" placeholder="Əli"></div><div class="bey-field"><label>Soyad</label><input id="ev-soyad" class="bey-input" value="${st.soyad||''}" placeholder="Məmmədov"></div><div class="bey-field"><label>Ata adı</label><input id="ev-ata" class="bey-input" value="${st.ata||''}" placeholder="Rəşid"></div></div>`;
+    if(step===2)return`<h3 class="bey-title">Əmlak məlumatları</h3><div class="bey-grid2"><div class="bey-field"><label>Əmlak növü</label><select id="ev-nov" class="bey-input"><option value="menzil" ${st.nov==='menzil'?'selected':''}>Mənzil (yaşayış)</option><option value="bag" ${st.nov==='bag'?'selected':''}>Bağ evi</option><option value="qaraj" ${st.nov==='qaraj'?'selected':''}>Qaraj</option><option value="qeyri" ${st.nov==='qeyri'?'selected':''}>Qeyri-yaşayış (ofis/mağaza)</option></select></div><div class="bey-field"><label>Ərazisi</label><select id="ev-erazi" class="bey-input"><option value="baki" ${st.erazi==='baki'?'selected':''}>Bakı</option><option value="gence" ${st.erazi==='gence'?'selected':''}>Gəncə / Sumqayıt</option><option value="diger" ${st.erazi==='diger'?'selected':''}>Digər şəhər</option><option value="rayon" ${st.erazi==='rayon'?'selected':''}>Rayon / kənd</option></select></div><div class="bey-field" id="ev-zona-wrap" ${st.erazi!=='baki'?'style="display:none"':''}><label>Bakı zonası</label><select id="ev-zona" class="bey-input"><option value="etraf" ${st.zona==='etraf'?'selected':''}>Ətraf zona (×0.7)</option><option value="orta" ${st.zona==='orta'?'selected':''}>Orta zona (×1.0)</option><option value="merkez" ${st.zona==='merkez'?'selected':''}>Mərkəz zona (×1.5)</option></select></div><div class="bey-field"><label>Sahə (m²)</label><input type="number" id="ev-sahe" class="bey-input" value="${st.sahe||''}" min="1" placeholder="80"></div></div><div class="bey-checks" style="margin-top:12px"><label class="bey-chk"><input type="checkbox" id="ev-guzest" ${st.guzest?'checked':''}>Pensiyaçı / Veteran / Şəhid ailəsi güzəşti (−30 AZN/il)</label></div>`;
+    const c=doCalc();
+    return`<h3 class="bey-title">Əmlak Vergisi Hesabatı</h3><p class="bey-sub">${st.il}-ci il · ${st.ad||''} ${st.soyad||''}</p><div class="bey-summary"><div class="bey-sum-section"><div class="bey-sum-label">ƏMLAK MƏLUMATı</div>${sr('Əmlak növü',NOV_AD[c.nov]||c.nov)}${sr('Ərazisi',ERAZI_AD[c.erazi]||c.erazi)}${c.erazi==='baki'?sr('Zona əmsalı',ZONA_AD[c.zona]||c.zona):''}${sr('Sahə',c.sahe+' m²')}${c.yasayis?sr('İlk 30 m² vergisiz','−30 m²'):''}${sr('Vergiyə cəlb olunan sahə',c.vergiSahe+' m²')}${sr('Tarif',c.tarif+' AZN/m²/il')}</div><div class="bey-sum-section"><div class="bey-sum-label">VERGİ HESABATı</div>${sr('Baza vergi',fmt(c.bazaVergi))}${c.guzest?sr('Pensiyaçı/veteran güzəşti','−30,00 ₼'):''}${sb('İllik əmlak vergisi',fmt(c.illik))}${sr('I ödəniş — 15 Avqust',fmt(c.avqust))}${sr('II ödəniş — 15 Noyabr',fmt(c.noyabr))}</div><div class="bey-sum-result"><div class="bey-result-icon">${c.illik===0?'✅':'🏘️'}</div><div class="bey-result-text">${c.illik===0?'Vergi tutulmur':'İllik Əmlak Vergisi'}</div><div class="bey-result-amt">${fmt(c.illik)}</div></div></div><div class="bey-info"><strong>📋 Qeyd:</strong> Fiziki şəxsin əmlak vergisi bələdiyyə bildirişi ilə müəyyənləşdirilir.<br><strong>📅 Ödəniş:</strong> 15 Avqust + 15 Noyabr (bərabər hissə)</div>`;
+  }
+  function saveStep(){
+    if(step===1){st.voen=val('ev-voen');st.ad=val('ev-ad');st.soyad=val('ev-soyad');st.ata=val('ev-ata');st.il=+val('ev-il')||2026;}
+    if(step===2){st.nov=val('ev-nov');st.erazi=val('ev-erazi');st.zona=val('ev-zona')||'orta';st.sahe=val('ev-sahe');st.guzest=chk('ev-guzest');if(!st.sahe||+st.sahe<=0){alert('Əmlak sahəsini daxil edin.');return false;}}
+    return true;
+  }
+  async function download(btn){
+    btn.textContent='⏳ Hazırlanır...';btn.disabled=true;
+    try{const res=await fetch('/api/beyanname/emlak-illik',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...st,calc:doCalc()})});if(!res.ok)throw new Error('Server xətası');const blob=await res.blob(),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Emlak_Vergisi_${st.il}_${st.soyad||'hesabat'}.xlsx`;a.click();URL.revokeObjectURL(url);btn.textContent='✅ Yükləndi!';setTimeout(()=>{btn.textContent='⬇ Excel Yüklə';btn.disabled=false;},2500);}
+    catch(e){alert('Xəta: '+e.message);btn.textContent='⬇ Excel Yüklə';btn.disabled=false;}
+  }
+  function render(container){
+    container.innerHTML=`<div class="bey-wizard"><div class="bey-progress">${prog()}</div><div class="bey-body">${renderStep()}</div><div class="bey-nav">${step>1?'<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>':'<span></span>'}${step<3?'<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>':'<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>'}</div></div>`;
+    container.querySelector('#bey-back')?.addEventListener('click',()=>{step--;render(container);});
+    container.querySelector('#bey-next')?.addEventListener('click',()=>{if(saveStep()){step++;render(container);}});
+    container.querySelector('#bey-dl')?.addEventListener('click',e=>download(e.currentTarget));
+    container.querySelector('#ev-erazi')?.addEventListener('change',e=>{const zw=container.querySelector('#ev-zona-wrap');if(zw)zw.style.display=e.target.value==='baki'?'':'none';});
+  }
+  return{init(container){st={voen:'',ad:'',soyad:'',ata:'',il:2026,nov:'menzil',erazi:'baki',zona:'orta',sahe:'',guzest:false};step=1;render(container);}};
+})();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// YOL VERGİSİ HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+const BeyannameYolVergisi = (() => {
+  const NOV_AD={minik:'Minik avtomobil',yuk:'Yük maşını',avtobus:'Avtobus/mikroavtobus'};
+  let st={},step=1;
+  const fmt=n=>(+n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₼';
+  const val=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const sr=(l,v)=>`<div class="bey-sum-row"><span>${l}</span><span>${v}</span></div>`;
+  const sb=(l,v)=>`<div class="bey-sum-row bold"><span>${l}</span><span>${v}</span></div>`;
+  function doCalc(){
+    const nov=st.nov||'minik',sm3=+st.sm3||0,ton=+st.ton||0,oturacaq=+st.oturacaq||0;
+    let aylik=0,formula='';
+    if(nov==='minik'){aylik=sm3<=2000?1:sm3<=3000?1.5:2;formula=sm3<=2000?'≤2000 sm³ → 1 AZN/ay':sm3<=3000?'2001–3000 sm³ → 1.5 AZN/ay':'>3000 sm³ → 2 AZN/ay';}
+    else if(nov==='yuk'){aylik=ton*2;formula=ton+' ton × 2 AZN/ton = '+aylik+' AZN/ay';}
+    else if(nov==='avtobus'){aylik=oturacaq*1.5;formula=oturacaq+' oturacaq × 1.5 AZN = '+aylik+' AZN/ay';}
+    return{nov,sm3,ton,oturacaq,aylik,illik:aylik*12,formula};
+  }
+  function prog(){
+    return['Şəxsi məlumat','Nəqliyyat məlumatı','Yekun'].map((s,i)=>
+      `<div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}"><div class="bey-step-dot">${i+1<step?'✓':i+1}</div><div class="bey-step-lbl">${s}</div></div>`
+    ).join('<div class="bey-step-line"></div>');
+  }
+  function renderStep(){
+    if(step===1)return`<h3 class="bey-title">Şəxsi məlumatlar</h3><p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır.</p><div class="bey-grid2"><div class="bey-field"><label>VÖEN</label><input id="yv-voen" class="bey-input" value="${st.voen||''}" placeholder="1234567890" maxlength="10"></div><div class="bey-field"><label>Hesabat ili</label><select id="yv-il" class="bey-input"><option value="2026" ${st.il==2026?'selected':''}>2026</option><option value="2025" ${st.il==2025?'selected':''}>2025</option></select></div><div class="bey-field"><label>Ad</label><input id="yv-ad" class="bey-input" value="${st.ad||''}" placeholder="Əli"></div><div class="bey-field"><label>Soyad</label><input id="yv-soyad" class="bey-input" value="${st.soyad||''}" placeholder="Məmmədov"></div></div>`;
+    if(step===2)return`<h3 class="bey-title">Nəqliyyat məlumatları</h3><div class="bey-grid2"><div class="bey-field"><label>Nəqliyyat növü</label><select id="yv-nov" class="bey-input"><option value="minik" ${st.nov==='minik'?'selected':''}>Minik avtomobil</option><option value="yuk" ${st.nov==='yuk'?'selected':''}>Yük maşını</option><option value="avtobus" ${st.nov==='avtobus'?'selected':''}>Avtobus / mikroavtobus</option></select></div><div class="bey-field" id="yv-sm3-wrap"><label>Mühərrik həcmi (sm³)</label><input type="number" id="yv-sm3" class="bey-input" value="${st.sm3||''}" min="100" max="8000" placeholder="1600"></div><div class="bey-field" id="yv-ton-wrap" style="display:none"><label>Yük tutumu (ton)</label><input type="number" id="yv-ton" class="bey-input" value="${st.ton||''}" min="0.5" placeholder="5"></div><div class="bey-field" id="yv-ot-wrap" style="display:none"><label>Oturacaq sayı</label><input type="number" id="yv-oturacaq" class="bey-input" value="${st.oturacaq||''}" min="1" placeholder="20"></div></div>`;
+    const c=doCalc();
+    return`<h3 class="bey-title">Yol Vergisi Hesabatı</h3><p class="bey-sub">${st.il}-ci il · ${st.ad||''} ${st.soyad||''}</p><div class="bey-summary"><div class="bey-sum-section"><div class="bey-sum-label">NƏQLİYYAT MƏLUMATı</div>${sr('Nəqliyyat növü',NOV_AD[c.nov]||c.nov)}${c.nov==='minik'?sr('Mühərrik həcmi',c.sm3+' sm³'):''}${c.nov==='yuk'?sr('Yük tutumu',c.ton+' ton'):''}${c.nov==='avtobus'?sr('Oturacaq sayı',c.oturacaq):''}${sr('Hesablama',c.formula)}</div><div class="bey-sum-section"><div class="bey-sum-label">YOL VERGİSİ</div>${sr('Aylıq vergi',fmt(c.aylik))}${sb('İllik vergi (×12)',fmt(c.illik))}</div><div class="bey-sum-result"><div class="bey-result-icon">🛣️</div><div class="bey-result-text">İllik Yol Vergisi</div><div class="bey-result-amt">${fmt(c.illik)}</div></div></div><div class="bey-info"><strong>📋 Qeyd:</strong> 2025-dən yol vergisi yanacaq aksizinə inteqrasiya edilmişdir. Bu hesabat nəqliyyat sahibləri üçün istinad məqsədi daşıyır.<br><strong>⚡ Elektrik avtomobil:</strong> Yol vergisindən tam azaddır.</div>`;
+  }
+  function saveStep(){
+    if(step===1){st.voen=val('yv-voen');st.ad=val('yv-ad');st.soyad=val('yv-soyad');st.il=+val('yv-il')||2026;}
+    if(step===2){st.nov=val('yv-nov');st.sm3=val('yv-sm3');st.ton=val('yv-ton');st.oturacaq=val('yv-oturacaq');}
+    return true;
+  }
+  async function download(btn){
+    btn.textContent='⏳ Hazırlanır...';btn.disabled=true;
+    try{const res=await fetch('/api/beyanname/yol',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...st,calc:doCalc()})});if(!res.ok)throw new Error('Server xətası');const blob=await res.blob(),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Yol_Vergisi_${st.il}_${st.soyad||'hesabat'}.xlsx`;a.click();URL.revokeObjectURL(url);btn.textContent='✅ Yükləndi!';setTimeout(()=>{btn.textContent='⬇ Excel Yüklə';btn.disabled=false;},2500);}
+    catch(e){alert('Xəta: '+e.message);btn.textContent='⬇ Excel Yüklə';btn.disabled=false;}
+  }
+  function render(container){
+    container.innerHTML=`<div class="bey-wizard"><div class="bey-progress">${prog()}</div><div class="bey-body">${renderStep()}</div><div class="bey-nav">${step>1?'<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>':'<span></span>'}${step<3?'<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>':'<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>'}</div></div>`;
+    container.querySelector('#bey-back')?.addEventListener('click',()=>{step--;render(container);});
+    container.querySelector('#bey-next')?.addEventListener('click',()=>{if(saveStep()){step++;render(container);}});
+    container.querySelector('#bey-dl')?.addEventListener('click',e=>download(e.currentTarget));
+    const novSel=container.querySelector('#yv-nov');
+    if(novSel){const toggle=v=>{const sm3=container.querySelector('#yv-sm3-wrap'),ton=container.querySelector('#yv-ton-wrap'),ot=container.querySelector('#yv-ot-wrap');if(sm3)sm3.style.display=v==='minik'?'':'none';if(ton)ton.style.display=v==='yuk'?'':'none';if(ot)ot.style.display=v==='avtobus'?'':'none';};toggle(novSel.value);novSel.addEventListener('change',e=>toggle(e.target.value));}
+  }
+  return{init(container){st={voen:'',ad:'',soyad:'',il:2026,nov:'minik',sm3:'',ton:'',oturacaq:''};step=1;render(container);}};
+})();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AKSİZ — AVTOMOBİL İDXALI HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+const BeyannameAksizAvto = (() => {
+  const NOV_AD={benzin:'Benzin',dizel:'Dizel',hibrid:'Hibrid',elektrik:'Elektrik'};
+  let st={},step=1;
+  const fmt=n=>(+n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₼';
+  const val=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const sr=(l,v)=>`<div class="bey-sum-row"><span>${l}</span><span>${v}</span></div>`;
+  const sb=(l,v)=>`<div class="bey-sum-row bold"><span>${l}</span><span>${v}</span></div>`;
+  function doCalc(){
+    const avtoNov=st.avtoNov||'benzin',sm3=+st.sm3||0,yasIl=+st.yasIl||2020,cif=+st.cif||0;
+    if(avtoNov==='elektrik')return{tamAzad:true,avtoNov,sm3,yasIl,cif,aksiz:0,gomruk:0,edv:0,cemi:0};
+    const yas=2026-yasIl;
+    let yasEmsali=1.0;
+    if(avtoNov==='benzin')yasEmsali=yas>=7?1.5:1.0;
+    else if(avtoNov==='dizel')yasEmsali=yas>=7?2.0:1.0;
+    const bazaDerece=sm3<=1500?0.08:sm3<=2000?0.12:sm3<=3000?0.20:sm3<=3500?0.30:0.50;
+    const aksiz=sm3*bazaDerece*yasEmsali,gomruk=cif>0?cif*0.15:0,edv=cif>0?(cif+gomruk+aksiz)*0.18:0;
+    return{tamAzad:false,avtoNov,sm3,yas,yasIl,yasEmsali,bazaDerece,cif,aksiz,gomruk,edv,cemi:aksiz+gomruk+edv};
+  }
+  function prog(){
+    return['Şəxsi məlumat','Avtomobil məlumatı','Yekun'].map((s,i)=>
+      `<div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}"><div class="bey-step-dot">${i+1<step?'✓':i+1}</div><div class="bey-step-lbl">${s}</div></div>`
+    ).join('<div class="bey-step-line"></div>');
+  }
+  function renderStep(){
+    if(step===1)return`<h3 class="bey-title">Şəxsi məlumatlar</h3><p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır.</p><div class="bey-grid2"><div class="bey-field"><label>VÖEN</label><input id="ax-voen" class="bey-input" value="${st.voen||''}" placeholder="1234567890" maxlength="10"></div><div class="bey-field"><label>Ad</label><input id="ax-ad" class="bey-input" value="${st.ad||''}" placeholder="Əli"></div><div class="bey-field"><label>Soyad</label><input id="ax-soyad" class="bey-input" value="${st.soyad||''}" placeholder="Məmmədov"></div><div class="bey-field"><label>Ata adı</label><input id="ax-ata" class="bey-input" value="${st.ata||''}" placeholder="Rəşid"></div></div>`;
+    if(step===2)return`<h3 class="bey-title">Avtomobil məlumatları</h3><div class="bey-grid2"><div class="bey-field"><label>Mühərrik növü</label><select id="ax-nov" class="bey-input"><option value="benzin" ${st.avtoNov==='benzin'?'selected':''}>Benzin</option><option value="dizel" ${st.avtoNov==='dizel'?'selected':''}>Dizel</option><option value="hibrid" ${st.avtoNov==='hibrid'?'selected':''}>Hibrid</option><option value="elektrik" ${st.avtoNov==='elektrik'?'selected':''}>Elektrik (aksiz yoxdur)</option></select></div><div class="bey-field"><label>Mühərrik həcmi (sm³)</label><input type="number" id="ax-sm3" class="bey-input" value="${st.sm3||''}" min="100" max="8000" placeholder="1600"></div><div class="bey-field"><label>İstehsal ili</label><input type="number" id="ax-yas" class="bey-input" value="${st.yasIl||''}" min="1990" max="2026" placeholder="2020"></div><div class="bey-field"><label>CIF qiyməti (AZN)</label><input type="number" id="ax-cif" class="bey-input" value="${st.cif||''}" min="0" placeholder="20000"><span class="bey-sub">Daxil etsəniz gömrük + ƏDV da hesablanacaq.</span></div></div>`;
+    const c=doCalc();
+    if(c.tamAzad)return`<h3 class="bey-title">Aksiz Hesabatı</h3><div class="bey-summary"><div class="bey-sum-result"><div class="bey-result-icon">⚡</div><div class="bey-result-text">Elektrik avtomobil — aksizdan tam azaddır</div><div class="bey-result-amt">0,00 ₼</div></div></div><div class="bey-info"><strong>VM m.193:</strong> Elektrik nəqliyyat vasitələri aksiz vergisindən azaddır.</div>`;
+    return`<h3 class="bey-title">Aksiz Vergisi Hesabatı</h3><p class="bey-sub">Avtomobil idxalı · ${st.ad||''} ${st.soyad||''}</p><div class="bey-summary"><div class="bey-sum-section"><div class="bey-sum-label">AVTOMOBIL MƏLUMATı</div>${sr('Mühərrik növü',NOV_AD[c.avtoNov]||c.avtoNov)}${sr('Mühərrik həcmi',c.sm3+' sm³')}${sr('İstehsal ili',c.yasIl+' ('+c.yas+' yaşında)')}${sr('Baza dərəcəsi',(c.bazaDerece*100)+'%')}${sr('Yaş əmsalı','×'+c.yasEmsali+(c.yas>=7?' (köhnə)':''))}</div><div class="bey-sum-section"><div class="bey-sum-label">VERGİ HESABATı</div>${sr('Aksiz vergisi',fmt(c.aksiz))}${c.cif>0?sr('Gömrük rüsumu (CIF×15%)',fmt(c.gomruk)):''}${c.cif>0?sr('ƏDV ((CIF+gömrük+aksiz)×18%)',fmt(c.edv)):''}${sb('Cəmi idxal vergisi',fmt(c.cemi))}</div><div class="bey-sum-result"><div class="bey-result-icon">🚗</div><div class="bey-result-text">Cəmi ödənilməli</div><div class="bey-result-amt">${fmt(c.cemi)}</div></div></div><div class="bey-info"><strong>📋 Qeyd:</strong> Bu hesabat idxal zamanı gömrükxanada ödəniləcək vergiləri göstərir.<br><strong>⚠️ Diqqət:</strong> 7+ yaşlı dizel avtomobillərə ×2 yaş əmsalı tətbiq olunur.</div>`;
+  }
+  function saveStep(){
+    if(step===1){st.voen=val('ax-voen');st.ad=val('ax-ad');st.soyad=val('ax-soyad');st.ata=val('ax-ata');}
+    if(step===2){st.avtoNov=val('ax-nov');st.sm3=val('ax-sm3');st.yasIl=val('ax-yas');st.cif=val('ax-cif');if(!st.sm3||+st.sm3<=0){alert('Mühərrik həcmini daxil edin.');return false;}if(!st.yasIl||+st.yasIl<1990){alert('İstehsal ilini daxil edin.');return false;}}
+    return true;
+  }
+  async function download(btn){
+    btn.textContent='⏳ Hazırlanır...';btn.disabled=true;
+    try{const res=await fetch('/api/beyanname/aksiz-avto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...st,calc:doCalc()})});if(!res.ok)throw new Error('Server xətası');const blob=await res.blob(),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Aksiz_Avto_${st.soyad||'hesabat'}.xlsx`;a.click();URL.revokeObjectURL(url);btn.textContent='✅ Yükləndi!';setTimeout(()=>{btn.textContent='⬇ Excel Yüklə';btn.disabled=false;},2500);}
+    catch(e){alert('Xəta: '+e.message);btn.textContent='⬇ Excel Yüklə';btn.disabled=false;}
+  }
+  function render(container){
+    container.innerHTML=`<div class="bey-wizard"><div class="bey-progress">${prog()}</div><div class="bey-body">${renderStep()}</div><div class="bey-nav">${step>1?'<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>':'<span></span>'}${step<3?'<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>':'<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>'}</div></div>`;
+    container.querySelector('#bey-back')?.addEventListener('click',()=>{step--;render(container);});
+    container.querySelector('#bey-next')?.addEventListener('click',()=>{if(saveStep()){step++;render(container);}});
+    container.querySelector('#bey-dl')?.addEventListener('click',e=>download(e.currentTarget));
+  }
+  return{init(container){st={voen:'',ad:'',soyad:'',ata:'',avtoNov:'benzin',sm3:'',yasIl:'',cif:''};step=1;render(container);}};
 })();

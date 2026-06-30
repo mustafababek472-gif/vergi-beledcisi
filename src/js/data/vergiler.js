@@ -26,7 +26,7 @@ const VERGILER = [
         { ad: 'Qeyri-rezident (sabit)',                      dərəcə: '25%', sert: 'VM m.125' },
         { ad: 'İcarə — yaşayış + fiziki şəxsə',             dərəcə: '10%', sert: 'VM m.96' },
         { ad: 'İcarə — qeyri-yaşayış / hüquqi şəxsə',      dərəcə: '14%', sert: 'VM m.96' },
-        { ad: 'Dividend',                                    dərəcə: '10%', sert: 'VM m.123' },
+        { ad: 'Dividend',                                    dərəcə: '5%',  sert: 'VM m.123 (2024-dən)' },
       ],
       formula: 'Muzdlu: max(0, brüt − güzəşt − statusAzad) × dərəcə. Standart güzəşt (200 AZN) YALNIZ brüt ≤ 2500 + əsas iş + rezident şərtlərini birdən ödəyəndə tətbiq edilir. DSMF və İTS güzəştdən TƏSİRLƏNMİR — hər zaman tam brütdən hesablanır. Status azadolmaları (m.102): Şəhid/Qəhrəman/Əlil/Köçkün qrupundan YALNIZ ən böyüyü götürülür (MAX qaydası), üzərinə 3+ himayə güzəşti (+50 AZN) əlavə edilir. DSMF işçi payı (Rejim A): brüt ≤ 200 → brüt×3%; brüt 200–8000 → 6+(brüt−200)×10%; brüt > 8000 → 786+(brüt−8000)×10%. Rejim B: brüt×3% (sabit). İTS: brüt ≤ 2500 → brüt×2%; brüt > 2500 → 50+(brüt−2500)×0.5%. İşsizlik sığortası: brüt×0.5%.',
       nümunələr: [
@@ -51,8 +51,8 @@ const VERGILER = [
         {
           başlıq: 'Dividend — 5000 AZN yerli şirkətdən',
           giriş: { meblug: 5000, dividendNov: 'yerli' },
-          nəticə: { dərəcə: '10%', vergi: 500, net: 4500 },
-          izah: 'Dividend mənbədə tutulur — şirkət ödəyir. Dərəcə: 10%. Vergi = 5000 × 10% = 500 AZN. Dividend alanın əlavə bəyannamə verməsinə ehtiyac yoxdur.',
+          nəticə: { dərəcə: '5%', vergi: 250, net: 4750 },
+          izah: 'Dividend mənbədə tutulur — şirkət ödəyir. Dərəcə: 5% (VM m.123, 2024-dən). Vergi = 5000 × 5% = 250 AZN. Dividend alanın əlavə bəyannamə verməsinə ehtiyac yoxdur.',
         },
       ],
       güzəştlər: [

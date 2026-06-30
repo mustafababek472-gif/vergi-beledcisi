@@ -11,18 +11,38 @@ const App = (() => {
       return;
     }
     buildSidebar();
+    buildWelcomeCards();
     initMobileMenu();
 
     // Tab click
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+        if (btn.dataset.tab === 'testler' && currentId) {
+          const container = document.getElementById('tab-testler');
+          if (container && typeof Testler !== 'undefined') Testler.init(currentId, container);
+        }
+      });
     });
 
-    // URL hash
+    // URL hash — ilk yükləmə
     const hash = location.hash.replace('#', '');
     if (hash && VD.vergiler.find(v => v.id === hash)) {
       selectTax(hash);
     }
+
+    // Browser back/forward dəstəyi
+    window.addEventListener('hashchange', () => {
+      const h = location.hash.replace('#', '');
+      if (h && VD.vergiler.find(v => v.id === h)) {
+        selectTax(h);
+      } else if (!h) {
+        document.getElementById('welcome-screen').style.display = '';
+        document.getElementById('tax-detail').style.display = 'none';
+        currentId = null;
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      }
+    });
   }
 
   // ── Mobile sidebar toggle ─────────────────────────────────────────────────
@@ -63,6 +83,28 @@ const App = (() => {
   }
 
   // ── Sidebar ──────────────────────────────────────────────────────────────
+  function buildWelcomeCards() {
+    const hint = document.querySelector('.welcome-hint');
+    if (!hint) return;
+    const CARDS = [
+      { id: 'gelir',       emoji: '💼', label: 'Maaşımdan nə qədər vergi tutulur?' },
+      { id: 'sv',          emoji: '🛒', label: 'Fərdi sahibkaram, vergim nə qədərdir?' },
+      { id: 'emlak-satis', emoji: '🏠', label: 'Ev satıramsa vergi varmı?' },
+      { id: 'aksiz',       emoji: '🚗', label: 'Avtomobil idxal etmək istəyirəm' },
+      { id: 'torpaq',      emoji: '🌱', label: 'Torpaq vergisi nə qədərdir?' },
+      { id: 'sabit',       emoji: '✂️', label: 'Bərbər / tikişçi / taksi sürücüsüyəm' },
+    ];
+    const wrap = document.createElement('div');
+    wrap.className = 'welcome-cards';
+    wrap.innerHTML = CARDS.map(c =>
+      `<button class="welcome-card" data-id="${c.id}">${c.emoji}<span>${c.label}</span></button>`
+    ).join('');
+    hint.replaceWith(wrap);
+    wrap.querySelectorAll('.welcome-card').forEach(btn => {
+      btn.addEventListener('click', () => selectTax(btn.dataset.id));
+    });
+  }
+
   function buildSidebar() {
     const nav = document.getElementById('sidebar-nav');
     if (!nav) return;
@@ -116,12 +158,16 @@ const App = (() => {
     // Header
     renderHeader(v);
 
-    // Tabs — reset to izahat
+    // İzahat tabına keç (beyanname panel-i silmə — hər verginin öz paneli var)
     switchTab('izahat', false);
 
     // Render content
     renderIzahat(v);
     renderHesabla(v);
+
+    // Testler tab — reset so next click re-renders for this tax
+    const testPanel = document.getElementById('tab-testler');
+    if (testPanel) testPanel.innerHTML = '';
   }
 
   // ── Tab switch ───────────────────────────────────────────────────────────
@@ -130,12 +176,146 @@ const App = (() => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
 
-    if (tabId === 'beyanname' && currentId === 'gelir') {
+    if (tabId === 'beyanname') {
       const panel = document.getElementById('tab-beyanname');
-      if (panel && typeof Beyanname !== 'undefined' && !panel.querySelector('.bey-wizard')) {
-        Beyanname.init(panel);
+      if (!panel) return;
+
+      const WIZARDS = {
+        'gelir':       () => typeof Beyanname          !== 'undefined' && Beyanname.init,
+        'sv':          () => typeof BeyannameSV         !== 'undefined' && BeyannameSV.init,
+        'torpaq':      () => typeof BeyannameTorpaq     !== 'undefined' && BeyannameTorpaq.init,
+        'emlak-illik': () => typeof BeyannameEmlakIllik !== 'undefined' && BeyannameEmlakIllik.init,
+        'yol':         () => typeof BeyannameYolVergisi !== 'undefined' && BeyannameYolVergisi.init,
+        'aksiz':       () => typeof BeyannameAksizAvto  !== 'undefined' && BeyannameAksizAvto.init,
+      };
+
+      panel.querySelectorAll('.bey-tax-panel, .bey-no-wizard').forEach(p => p.style.display = 'none');
+
+      if (!currentId) return;
+
+      if (!WIZARDS[currentId]) {
+        let noPanel = panel.querySelector(`.bey-no-wizard[data-tax="${currentId}"]`);
+        if (!noPanel) {
+          noPanel = document.createElement('div');
+          noPanel.className = 'bey-no-wizard';
+          noPanel.dataset.tax = currentId;
+          noPanel.innerHTML = buildNoWizardHTML(currentId);
+          panel.appendChild(noPanel);
+        }
+        noPanel.style.display = '';
+        return;
+      }
+
+      let taxPanel = panel.querySelector(`.bey-tax-panel[data-tax="${currentId}"]`);
+      if (!taxPanel) {
+        taxPanel = document.createElement('div');
+        taxPanel.className = 'bey-tax-panel';
+        taxPanel.dataset.tax = currentId;
+
+        const banner = document.createElement('div');
+        banner.innerHTML = buildDeadlineBanner(currentId);
+        taxPanel.appendChild(banner);
+
+        const wizardWrap = document.createElement('div');
+        taxPanel.appendChild(wizardWrap);
+
+        panel.appendChild(taxPanel);
+        const initFn = WIZARDS[currentId]();
+        if (initFn) initFn(wizardWrap);
+      } else {
+        taxPanel.style.display = '';
       }
     }
+  }
+
+  // ── Deadline banner ───────────────────────────────────────────────────────
+  function buildDeadlineBanner(taxId) {
+    const now = new Date();
+    const year = now.getFullYear();
+
+    const INFO = {
+      'gelir':       { label: 'İllik GV bəyannaməsi', date: new Date(year + 1, 2, 31), note: 'Hər il 31 mart · VM m.150' },
+      'sv':          { label: 'Rüblük SV bəyannaməsi', date: nextSvDeadline(now), note: 'Rüb bitəndən 20 gün sonra · VM m.220.6' },
+      'torpaq':      { label: 'Torpaq vergisi I ödəniş', date: new Date(year, 7, 15), note: 'II ödəniş: 15 Noyabr · VM m.208' },
+      'emlak-illik': { label: 'Əmlak vergisi I ödəniş', date: new Date(year, 7, 15), note: 'II ödəniş: 15 Noyabr · VM m.200' },
+      'yol':         { label: 'Yanacaq aksizinə daxildir', date: null, note: 'Ayrıca bəyannamə tələb olunmur · VM m.205' },
+      'aksiz':       { label: 'Gömrükdə, idxal anında', date: null, note: 'Hesabat wizardı istinad üçündür' },
+      'emlak-satis': { label: 'Əqddən sonra', date: null, note: 'Notariat aktından 20 gün ərzində ödənilir' },
+      'sabit':       { label: 'Bəyannamə tələb olunmur', date: null, note: 'Aylıq sabit ödəniş kifayətdir · VM m.218.4' },
+    };
+
+    const info = INFO[taxId];
+    if (!info) return '';
+
+    if (!info.date) {
+      return `<div class="bey-deadline-card bey-dl-info">
+        <div class="bey-dl-icon">📋</div>
+        <div class="bey-dl-body">
+          <div class="bey-dl-label">${info.label}</div>
+          <div class="bey-dl-note">${info.note}</div>
+        </div>
+      </div>`;
+    }
+
+    const diff = Math.max(0, Math.ceil((info.date - now) / 86400000));
+    const cls = diff <= 7 ? 'bey-dl-urgent' : diff <= 30 ? 'bey-dl-warn' : 'bey-dl-info';
+    const icon = diff <= 7 ? '🚨' : diff <= 30 ? '⏰' : '📅';
+    const dateStr = info.date.toLocaleDateString('az-AZ', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    return `<div class="bey-deadline-card ${cls}">
+      <div class="bey-dl-icon">${icon}</div>
+      <div class="bey-dl-body">
+        <div class="bey-dl-label">${info.label}</div>
+        <div class="bey-dl-date">${dateStr}</div>
+        <div class="bey-dl-note">${info.note}</div>
+      </div>
+      <div class="bey-dl-counter">
+        <span class="bey-dl-days">${diff}</span>
+        <span class="bey-dl-lbl">gün qaldı</span>
+      </div>
+    </div>`;
+  }
+
+  function nextSvDeadline(now) {
+    const m = now.getMonth(); // 0-based
+    // Q1→Apr20, Q2→Jul20, Q3→Oct20, Q4→Jan20(+1)
+    const deadlines = [
+      new Date(now.getFullYear(), 3, 20),
+      new Date(now.getFullYear(), 6, 20),
+      new Date(now.getFullYear(), 9, 20),
+      new Date(now.getFullYear() + 1, 0, 20),
+    ];
+    for (const d of deadlines) {
+      if (d > now) return d;
+    }
+    return deadlines[3];
+  }
+
+  function buildNoWizardHTML(taxId) {
+    const MSGS = {
+      'sabit': {
+        icon: '✅',
+        title: 'Bəyannamə tələb olunmur',
+        body: 'Sabit məbləğ vergisi rejiminin ən böyük üstünlüyü budur — vergi bəyannaməsi vermək lazım deyil. Hər ay sabit məbləği vergi orqanına ödəmək kifayətdir.',
+        badge: 'VM m.218.4'
+      },
+      'emlak-satis': {
+        icon: '🏷️',
+        title: 'Əmlak satışı — birdəfəlik ödəniş',
+        body: 'Mülk satıldıqda vergi notariat əqdi zamanı hesablanır və 20 gün ərzində ödənilir. Ayrıca illik bəyannamə tələb olunmur. Hesablamanı "Hesabla" tabında yoxlaya bilərsiniz.',
+        badge: 'VM m.102'
+      },
+    };
+    const m = MSGS[taxId] || {
+      icon: '🚧', title: 'Bəyannamə wizardı hazırlanır',
+      body: 'Bu vergi növü üçün bəyannamə wizard modulu hazırlanır.', badge: ''
+    };
+    return `<div class="bey-no-wizard-card">
+      <div class="bey-nw-icon">${m.icon}</div>
+      <h3>${m.title}</h3>
+      <p>${m.body}</p>
+      ${m.badge ? `<span class="bey-nw-badge">${m.badge}</span>` : ''}
+    </div>`;
   }
 
   // ── Render Header ─────────────────────────────────────────────────────────
@@ -478,7 +658,7 @@ const App = (() => {
 
     if (nov === 'muzdu') {
       const brut = _v('brut');
-      if (!brut) return '';
+      if (!brut) return '<div class="calc-placeholder">💡 Brüt maaş daxil edin — nəticə avtomatik hesablanacaq</div>';
       const rejim    = _rv('rejim') || 'A';
       const esasIs   = _cb('esas-is');
       const qeyriRez = _cb('qeyri-rez');
@@ -496,7 +676,7 @@ const App = (() => {
 
     if (nov === 'icare') {
       const meblug     = _v('ic-meblug');
-      if (!meblug) return '';
+      if (!meblug) return '<div class="calc-placeholder">💡 Aylıq icarə məbləğini daxil edin</div>';
       const mulkNov    = _rv('mulk-nov') || 'yasayis';
       const icereciNov = _rv('icareci-nov') || 'fiziki';
       const r = VC.calcIcare({ meblug, mulkNov, icereciNov });
@@ -505,13 +685,14 @@ const App = (() => {
 
     if (nov === 'dividend') {
       const meblug = _v('dividend-meblug');
-      if (!meblug) return '';
-      const r = VC.calcDividend({ meblug });
+      if (!meblug) return '<div class="calc-placeholder">💡 Dividend məbləğini daxil edin</div>';
+      const divNov = _rv('dividend-nov') || 'yerli';
+      const r = VC.calcDividend({ meblug, nov: divNov });
       return `<div class="result-box"><h4>📊 Dividend Vergisi</h4>
         <div class="r-row"><span>Dividend məbləği</span><span>${fmt(r.meblug)}</span></div>
-        <div class="r-row red"><span>Vergi (10%)</span><span>− ${fmt(r.vergi)}</span></div>
+        <div class="r-row red"><span>Vergi (5% · VM m.123)</span><span>− ${fmt(r.vergi)}</span></div>
         <div class="r-row net"><span>Əldə qalan</span><span>${fmt(r.net)}</span></div>
-      </div><p class="disclaimer">ℹ️ Həm yerli həm xarici dividenddə 10% tətbiq edilir.</p>`;
+      </div><p class="disclaimer">ℹ️ Həm yerli həm xarici dividenddə 5% tətbiq edilir (2024-dən endirildi).</p>`;
     }
 
     return '';
@@ -530,11 +711,11 @@ const App = (() => {
     if (nov === 'umumi') {
       dovriyye = _v('sv-dovriyye');
       posVar   = _cb('sv-pos');
-      if (!dovriyye) return '';
+      if (!dovriyye) return '<div class="calc-placeholder">💡 Aylıq dövriyyəni daxil edin</div>';
     } else {
       nagd      = _v('sv-nagd');
       posMeblug = _v('sv-pos-amt');
-      if (!nagd && !posMeblug) return '';
+      if (!nagd && !posMeblug) return '<div class="calc-placeholder">💡 Nağd və ya POS dövriyyəsini daxil edin</div>';
     }
 
     const r = VC.calcSv({ nov, dovriyye, posVar, nagd, posMeblug });

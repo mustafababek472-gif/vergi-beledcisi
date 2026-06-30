@@ -167,8 +167,8 @@ const AI = (() => {
       const dx = t.clientX - startX, dy = t.clientY - startY;
       if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
       if (!moved) return;
-      widget.style.left = Math.max(0, startLeft + dx) + 'px';
-      widget.style.top  = Math.max(0, startTop  + dy) + 'px';
+      widget.style.left = Math.max(0, Math.min(window.innerWidth  - widget.offsetWidth,  startLeft + dx)) + 'px';
+      widget.style.top  = Math.max(0, Math.min(window.innerHeight - widget.offsetHeight, startTop  + dy)) + 'px';
     }, { passive: true });
 
     document.addEventListener('touchend', () => {
