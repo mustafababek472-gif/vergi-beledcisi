@@ -118,10 +118,23 @@ DSMF işçi payı — Rejim A:
 | `edv` | `BeyannameEdv` | `POST /api/beyanname/edv` |
 | `menfeet` | `BeyannameMenfeet` | `POST /api/beyanname/menfeet` |
 
+## Premium Alətlər (Tamamlandı ✅)
+
+| Modul | Fayl | Əsas funksiya |
+|-------|------|---------------|
+| Dashboard | app.js `buildDashboard()` | Profil bar, yaxın tarixlər, tez keçid, son hesablamalar |
+| Şirkət Profili | profil.js | localStorage, VÖEN/ad/vergi növü, beyannamə auto-fill |
+| Hesablama Tarixi | tarix.js | Max 50 giriş, taxId-ə keçid |
+| Amortizasiya | amortizasiya.js + /api/amortizasiya | VM m.114 azalan qalıq, 2-sheet Excel |
+| Rejim Müqayisəsi | muqayise.js | SV / SV İaşə / GV / Sabit müqayisə |
+| Maaş Cədvəli | maas-cedvel.js + /api/maas-cedvel | Çoxlu işçi, statuslar, Excel |
+| DSMF Forma 3-A | /api/dsmf-hesabat | 11-sütun hesabat |
+| Vergi Təqvimi | vergi-teqvimi.js | İllik bütün son tarixlər |
+
 ## Qalan İşlər 🔜
 
 - [ ] Mobile sidebar (560px-dən aşağı gizlənir, açmaq üçün düymə yoxdur)
-- [ ] Hüquqi şəxslər bölməsi (Mədən vergisi, gömrük rəsmi bəyannamələri)
+- [ ] Git push (remote hələ qurulmayıb)
 
 ---
 

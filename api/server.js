@@ -10,7 +10,8 @@ const { generateBeyanname, generateBeyannameSV,
         generateBeyannameTorpaq, generateBeyannameEmlakIllik,
         generateBeyannameYol, generateBeyannameAksizAvto,
         generateBeyannameEdv, generateBeyannameMenfeet,
-        generateMaasCedvel, generateDsmfHesabat } = require('./excel');
+        generateMaasCedvel, generateDsmfHesabat,
+        generateAmortizasiya } = require('./excel');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -166,6 +167,16 @@ app.post('/api/maas-cedvel', (req, res) => {
         const ayAd = AYLAR[(+req.body.ay || 1) - 1];
         const il   = req.body.il || new Date().getFullYear();
         res.setHeader('Content-Disposition', `attachment; filename="MaasCedvel_${il}_${String(+req.body.ay).padStart(2,'0')}.xlsx"`);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.send(buffer);
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/amortizasiya', (req, res) => {
+    try {
+        const buffer = generateAmortizasiya(req.body);
+        const il = req.body.cariIl || new Date().getFullYear();
+        res.setHeader('Content-Disposition', `attachment; filename="Amortizasiya_${il}.xlsx"`);
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.send(buffer);
     } catch (err) { res.status(500).json({ error: err.message }); }

@@ -1110,12 +1110,14 @@ const BeyannameAksizAvto = (() => {
   return{init(container){st={voen:'',ad:'',soyad:'',ata:'',avtoNov:'benzin',sm3:'',yasIl:'',cif:''};step=1;render(container);}};
 })();
 
+
 // ═══════════════════════════════════════════════════════════════════════════
-// BeyannameEdv — ƏDV Forma 400 Wizard
+// BeyannameEdv — ƏDV Forma 400 Wizard  v2 (4 addım, canlı, tam)
 // ═══════════════════════════════════════════════════════════════════════════
 const BeyannameEdv = (() => {
   'use strict';
 
+  const EDV_LIMIT = 200000; // İllik ƏDV registrasiya həddi
   const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
                  'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
 
@@ -1123,44 +1125,52 @@ const BeyannameEdv = (() => {
 
   function init(container) {
     const now = new Date();
+    const pr  = typeof Profil !== 'undefined' ? Profil.get() : {};
     st = {
-      voen: '', ad: '', vergiOrgani: '',
+      voen: pr.voen || '', ad: pr.ad || '', vergiOrgani: '',
       ay: now.getMonth() === 0 ? 12 : now.getMonth(),
       il: now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(),
+      nov: 'aylig',       // aylig | rubluk
+      rub: 1,
       satislar18: '', satislar0: '', satislarAzad: '',
-      alislar18: '', artiqOdenis: '',
+      alislar18: '', alislar0: '', artiqOdenis: '',
+      duzeltme: '',
     };
     step = 1;
     render(container);
   }
 
-  function fmt(n) {
-    if (!n || isNaN(n)) return '0,00 ₼';
-    return (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
-  }
-  function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
-  function num(id) { return +val(id) || 0; }
+  const fmt = n => (!n || isNaN(n)) ? '0,00 ₼'
+    : (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const num = id => +val(id) || 0;
 
   function calcEDV() {
     const s18   = +st.satislar18   || 0;
     const s0    = +st.satislar0    || 0;
     const sAzad = +st.satislarAzad || 0;
     const a18   = +st.alislar18    || 0;
+    const a0    = +st.alislar0     || 0;
     const artiq = +st.artiqOdenis  || 0;
+    const duz   = +st.duzeltme     || 0;
     const cixis = s18 * 0.18;
-    const giris = a18 * 0.18;
-    const xalis = cixis - giris - artiq;
+    const giris = a18 * 0.18 + a0 * 0;
+    const umDovriyye = s18 + s0 + sAzad;
+    const xalis = cixis - giris - artiq + duz;
+    const illikProeksia = umDovriyye * 12;
     return {
-      s18, s0, sAzad, a18, artiq,
-      cixis, giris, xalis,
-      odenilesek: Math.max(0,  xalis),
+      s18, s0, sAzad, a18, a0, artiq, duz,
+      cixis, giris, xalis, umDovriyye, illikProeksia,
+      odenilesek:  Math.max(0,  xalis),
       artiqMeblug: Math.max(0, -xalis),
-      umumi: s18 + s0 + sAzad,
+      edvLimitYaxin: illikProeksia > EDV_LIMIT * 0.75,
+      edvLimitAsdi:  illikProeksia > EDV_LIMIT,
+      girisArtiq: giris > cixis && cixis > 0,
     };
   }
 
   function prog() {
-    const steps = ['Şirkət', 'Satışlar', 'Alışlar + Yekun'];
+    const steps = ['Şirkət', 'Satışlar', 'Alışlar', 'Yekun'];
     return `<div class="bey-progress">${steps.map((s, i) => `
       <div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}">
         <div class="bey-step-dot">${i+1<step?'✓':i+1}</div>
@@ -1169,114 +1179,282 @@ const BeyannameEdv = (() => {
     </div>`;
   }
 
-  function renderStep() {
-    if (step === 1) return stepSirket();
-    if (step === 2) return stepSatis();
-    if (step === 3) return stepAlisYekun();
-    return '';
-  }
-
+  // ── ADDIM 1 — Şirkət ────────────────────────────────────────────────────
   function stepSirket() {
     const ayOptions = AYLAR.map((a, i) =>
       `<option value="${i+1}" ${st.ay == i+1 ? 'selected' : ''}>${a}</option>`).join('');
-    const ilOptions = [new Date().getFullYear(), new Date().getFullYear()-1].map(y =>
+    const ilOptions = [new Date().getFullYear(), new Date().getFullYear()-1, new Date().getFullYear()-2].map(y =>
       `<option value="${y}" ${st.il == y ? 'selected' : ''}>${y}</option>`).join('');
     return `
-      <h3 class="bey-title">Şirkət məlumatları</h3>
-      <p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır, serverə göndərilmir.</p>
-      <div class="bey-grid2">
-        <div class="bey-field">
-          <label>VÖEN</label>
-          <input id="ev-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
-        </div>
-        <div class="bey-field">
-          <label>Şirkət / Sahibkar adı</label>
-          <input id="ev-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
-        </div>
-        <div class="bey-field">
-          <label>Hesabat ayı</label>
-          <select id="ev-ay" class="bey-input">${ayOptions}</select>
-        </div>
-        <div class="bey-field">
-          <label>Hesabat ili</label>
-          <select id="ev-il" class="bey-input">${ilOptions}</select>
-        </div>
-      </div>`;
+<h3 class="bey-title">Şirkət məlumatları</h3>
+<p class="bey-sub">Forma 400 — Aylıq ƏDV Bəyannaməsi. Son tarix: hesabat ayından sonrakı ayın <strong>20-si</strong>.</p>
+<div class="bey-grid2">
+  <div class="bey-field">
+    <label>VÖEN</label>
+    <input id="ev-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
+  </div>
+  <div class="bey-field">
+    <label>Şirkət / Sahibkar adı</label>
+    <input id="ev-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
+  </div>
+  <div class="bey-field">
+    <label>Hesabat ayı</label>
+    <select id="ev-ay" class="bey-input">${ayOptions}</select>
+  </div>
+  <div class="bey-field">
+    <label>Hesabat ili</label>
+    <select id="ev-il" class="bey-input">${ilOptions}</select>
+  </div>
+  <div class="bey-field">
+    <label>Vergi orqanı</label>
+    <input id="ev-vorgan" class="bey-input" value="${st.vergiOrgani}" placeholder="Bakı Vergi Dairəsi №1">
+  </div>
+  <div class="bey-field">
+    <label>Bəyannamə növü</label>
+    <select id="ev-nov" class="bey-input">
+      <option value="ilkin"   ${st.beyNov!=='duzeltme'?'selected':''}>İlkin bəyannamə</option>
+      <option value="duzeltme" ${st.beyNov==='duzeltme'?'selected':''}>Düzəliş bəyannaməsi</option>
+    </select>
+  </div>
+</div>
+<div class="edv-info-box">
+  <div class="edv-ib-title">ℹ️ ƏDV registrasiya həddi</div>
+  <div class="edv-ib-text">İllik dövriyyə <strong>200 000 AZN</strong>-i keçdikdə ƏDV qeydiyyatı məcburidir (VM m.155). Aşdıqdan sonra 10 gün ərzində müraciət edilməlidir.</div>
+</div>`;
   }
 
+  // ── ADDIM 2 — Satışlar ──────────────────────────────────────────────────
   function stepSatis() {
+    const c18  = (+st.satislar18  || 0) * 0.18;
+    const umDov = (+st.satislar18 || 0) + (+st.satislar0 || 0) + (+st.satislarAzad || 0);
+    const illik = umDov * 12;
+    const limitCls = illik > EDV_LIMIT ? 'edv-warn-red' : illik > EDV_LIMIT*0.75 ? 'edv-warn-orange' : 'edv-warn-green';
     return `
-      <h3 class="bey-title">Satış əməliyyatları</h3>
-      <p class="bey-sub">Vergidən azad olmayan vergitutma bazasını daxil edin (ƏDV daxil olmadan).</p>
-      <div class="bey-field">
-        <label>18% dərəcəli satışlar (AZN)</label>
-        <input type="number" id="ev-s18" class="bey-input" value="${st.satislar18}" placeholder="0" min="0">
-        <span class="bey-sub">Ölkə daxili satışlar — standart 18% ƏDV</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>0% ixrac satışları (AZN)</label>
-        <input type="number" id="ev-s0" class="bey-input" value="${st.satislar0}" placeholder="0" min="0">
-        <span class="bey-sub">Malların xaricə göndərilməsi — giriş ƏDV krediti saxlanır</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>ƏDV-dən azad satışlar (AZN)</label>
-        <input type="number" id="ev-sazad" class="bey-input" value="${st.satislarAzad}" placeholder="0" min="0">
-        <span class="bey-sub">Tibbi, təhsil, maliyyə xidmətləri — VM m.164</span>
-      </div>`;
+<h3 class="bey-title">Satış əməliyyatları — Bölmə I</h3>
+<p class="bey-sub">Vergi daxil olmayan məbləğlər. ${AYLAR[(+st.ay||1)-1]} ${st.il} ayı üçün.</p>
+
+<div class="bey-field">
+  <label>📦 18% dərəcəli satışlar (AZN) <span class="bey-req">*</span></label>
+  <input type="number" id="ev-s18" class="bey-input" value="${st.satislar18}" placeholder="0" min="0">
+  <span class="bey-sub">Ölkə daxili standart satışlar — ƏDV = ${fmt(c18)}</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>✈️ 0% ixrac satışları (AZN)</label>
+  <input type="number" id="ev-s0" class="bey-input" value="${st.satislar0}" placeholder="0" min="0">
+  <span class="bey-sub">Malların xaricə ixracı — giriş ƏDV krediti saxlanılır (VM m.166)</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>🏥 ƏDV-dən azad satışlar (AZN)</label>
+  <input type="number" id="ev-sazad" class="bey-input" value="${st.satislarAzad}" placeholder="0" min="0">
+  <span class="bey-sub">Tibbi, təhsil, maliyyə, torpaq xidmətləri (VM m.164)</span>
+</div>
+
+<div id="ev-satis-preview" class="edv-live-preview" style="margin-top:18px">
+  <div class="edv-prev-row"><span>Ümumi dövriyyə</span><span id="ep-umumi">${fmt(umDov)}</span></div>
+  <div class="edv-prev-row highlight"><span>Çıxış ƏDV (hesablanmış)</span><span id="ep-cixis">${fmt(c18)}</span></div>
+  <div class="edv-prev-row ${limitCls}"><span>İllik proyeksiya</span><span id="ep-illik">${fmt(illik)} / 200 000 ₼</span></div>
+</div>`;
   }
 
-  function stepAlisYekun() {
+  // ── ADDIM 3 — Alışlar ───────────────────────────────────────────────────
+  function stepAlis() {
     const c = calcEDV();
-    const ayAd = AYLAR[(+st.ay || 1) - 1];
     return `
-      <h3 class="bey-title">Alışlar və yekun</h3>
-      <div class="bey-field">
-        <label>ƏDV-li alışlar (AZN, vergi daxil olmadan)</label>
-        <input type="number" id="ev-a18" class="bey-input" value="${st.alislar18}" placeholder="0" min="0">
-        <span class="bey-sub">Yalnız ƏDV ödəyicisindən alışlar kredit götürülür</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>Əvvəlki dövrün artıq ödənişi (AZN)</label>
-        <input type="number" id="ev-artiq" class="bey-input" value="${st.artiqOdenis}" placeholder="0" min="0">
-      </div>
+<h3 class="bey-title">Alışlar və kreditlər — Bölmə II</h3>
+<p class="bey-sub">Yalnız ƏDV ödəyicisindən alışlar kredit kimi götürülür.</p>
 
-      <div class="edv-yekun" style="margin-top:20px">
-        <div class="edv-yekun-title">📊 ${ayAd} ${st.il} — ƏDV Yekunu</div>
-        <div class="r-row"><span>Ümumi dövriyyə</span><span>${fmt(c.umumi)}</span></div>
-        <div class="r-row red"><span>Çıxış ƏDV (18%)</span><span>${fmt(c.cixis)}</span></div>
-        <div class="r-row green"><span>Giriş ƏDV (kredit)</span><span>− ${fmt(c.giris)}</span></div>
-        ${c.artiq > 0 ? `<div class="r-row green"><span>Əvvəlki dövr artığı</span><span>− ${fmt(c.artiqMeblug)}</span></div>` : ''}
-        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
-        ${c.odenilesek > 0
-          ? `<div class="r-row total"><span>Ödəniləcək ƏDV</span><span>${fmt(c.odenilesek)}</span></div>`
-          : `<div class="r-row net"><span>Artıq ödəniş (gələn aya keçir)</span><span>${fmt(c.artiqMeblug)}</span></div>`
-        }
-      </div>`;
+<div class="bey-field">
+  <label>🛒 18% ƏDV-li alışlar (AZN, vergi daxil olmadan)</label>
+  <input type="number" id="ev-a18" class="bey-input ev-live" value="${st.alislar18}" placeholder="0" min="0">
+  <span class="bey-sub">Giriş ƏDV = ${fmt((+st.alislar18||0)*0.18)} — ödəniləcəkdən çıxılır</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>✈️ İxrac üçün 0% alışlar (AZN) <span style="font-size:11px;color:var(--text3)">(giriş ƏDV yoxdur)</span></label>
+  <input type="number" id="ev-a0" class="bey-input ev-live" value="${st.alislar0}" placeholder="0" min="0">
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>↩️ Əvvəlki dövrün artıq ödənişi (AZN)</label>
+  <input type="number" id="ev-artiq" class="bey-input ev-live" value="${st.artiqOdenis}" placeholder="0" min="0">
+  <span class="bey-sub">Əvvəlki aydan keçirilmiş artıq ƏDV məbləği</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>±  Düzəliş / Düşürmə (AZN) <span style="font-size:11px;color:var(--text3)">(mənfi rəqəm işarət etmir — nəzərdə tutulmuş)</span></label>
+  <input type="number" id="ev-duz" class="bey-input ev-live" value="${st.duzeltme}" placeholder="0">
+  <span class="bey-sub">Geri qaytarma, əvvəlki bəyannaməyə düzəliş</span>
+</div>
+
+${c.girisArtiq ? `<div class="edv-warn-box orange" style="margin-top:14px">
+  ⚠️ Giriş ƏDV (${fmt(c.giris)}) çıxış ƏDV-dən (${fmt(c.cixis)}) artıqdır — artıq ödəniş gələn aya keçir.
+  İxrac varsa geri alınma (refund) müraciəti mümkündür.
+</div>` : ''}
+
+<div id="ev-alos-preview" class="edv-live-preview" style="margin-top:18px">
+  <div class="edv-prev-row"><span>Çıxış ƏDV</span><span id="ep2-cixis">${fmt(c.cixis)}</span></div>
+  <div class="edv-prev-row green"><span>Giriş ƏDV + artıq</span><span>− <span id="ep2-giris">${fmt(c.giris + c.artiq)}</span></span></div>
+  <div class="edv-prev-row ${c.odenilesek>0?'total':'net'}">
+    <span>${c.odenilesek>0?'Ödəniləcək ƏDV':'Artıq ödəniş'}</span>
+    <span id="ep2-netice">${fmt(c.odenilesek>0?c.odenilesek:c.artiqMeblug)}</span>
+  </div>
+</div>`;
+  }
+
+  // ── ADDIM 4 — Yekun + Forma ─────────────────────────────────────────────
+  function stepYekun() {
+    const c    = calcEDV();
+    const ayAd = AYLAR[(+st.ay||1)-1];
+    const son  = `${+st.ay===12?1:(+st.ay||1)+1}.${+st.ay===12?(+st.il+1):st.il}`;
+
+    let warns = '';
+    if (c.edvLimitAsdi)
+      warns += `<div class="edv-warn-box red">🚨 İllik dövriyyə (${fmt(c.illikProeksia)}) ƏDV həddi 200 000 ₼-ni aşdı! Qeydiyyat məcburidir — VM m.155</div>`;
+    else if (c.edvLimitYaxin)
+      warns += `<div class="edv-warn-box orange">⚠️ İllik dövriyyə (${fmt(c.illikProeksia)}) ƏDV həddinə (200 000 ₼) yaxınlaşır.</div>`;
+    if (c.girisArtiq)
+      warns += `<div class="edv-warn-box orange">⚠️ Giriş ƏDV çıxış ƏDV-dən artıqdır. ixrac satışı varsa ƏDV geri alınması mümkündür.</div>`;
+
+    return `
+<h3 class="bey-title">Forma 400 — Yekun</h3>
+${warns}
+
+<div class="edv-forma400">
+  <div class="f400-header">
+    <div class="f400-title">ƏDV Bəyannaməsi — Forma 400</div>
+    <div class="f400-meta">
+      <span>${st.ad}</span>
+      <span>VÖEN: ${st.voen}</span>
+      <span>${ayAd} ${st.il}</span>
+    </div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə I — Vergitutma Bazası (Satışlar)</div>
+    <div class="f400-row"><span class="f400-code">100</span><span class="f400-lbl">18% dərəcəli satışlar</span><span class="f400-val">${fmt(c.s18)}</span><span class="f400-edv">${fmt(c.cixis)}</span></div>
+    <div class="f400-row"><span class="f400-code">110</span><span class="f400-lbl">0% ixrac satışları</span><span class="f400-val">${fmt(c.s0)}</span><span class="f400-edv">—</span></div>
+    <div class="f400-row"><span class="f400-code">120</span><span class="f400-lbl">ƏDV-dən azad satışlar</span><span class="f400-val">${fmt(c.sAzad)}</span><span class="f400-edv">—</span></div>
+    <div class="f400-row total"><span class="f400-code">130</span><span class="f400-lbl">Ümumi dövriyyə</span><span class="f400-val">${fmt(c.umDovriyye)}</span><span class="f400-edv">${fmt(c.cixis)}</span></div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə II — Giriş ƏDV (Kreditlər)</div>
+    <div class="f400-row"><span class="f400-code">200</span><span class="f400-lbl">18% alışlardan giriş ƏDV</span><span class="f400-val">${fmt(c.a18)}</span><span class="f400-edv">${fmt(c.giris)}</span></div>
+    <div class="f400-row"><span class="f400-code">210</span><span class="f400-lbl">Əvvəlki dövr artıq ödənişi</span><span class="f400-val">—</span><span class="f400-edv">${fmt(c.artiq)}</span></div>
+    ${c.duz !== 0 ? `<div class="f400-row"><span class="f400-code">220</span><span class="f400-lbl">Düzəliş məbləği</span><span class="f400-val">—</span><span class="f400-edv">${fmt(c.duz)}</span></div>` : ''}
+    <div class="f400-row total"><span class="f400-code">230</span><span class="f400-lbl">Cəmi kreditlər</span><span class="f400-val">—</span><span class="f400-edv">${fmt(c.giris + c.artiq + c.duz)}</span></div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə III — Nəticə</div>
+    ${c.odenilesek > 0
+      ? `<div class="f400-row net-pay"><span class="f400-code">300</span><span class="f400-lbl">Ödəniləcək ƏDV məbləği</span><span class="f400-val"></span><span class="f400-edv f400-bold">${fmt(c.odenilesek)}</span></div>
+         <div class="f400-row"><span class="f400-code">310</span><span class="f400-lbl">Ödəmə son tarixi</span><span class="f400-val" colspan="2" style="text-align:left">20.${son}</span><span class="f400-edv"></span></div>`
+      : `<div class="f400-row net-refund"><span class="f400-code">300</span><span class="f400-lbl">Artıq ödəniş (gələn aya keçir)</span><span class="f400-val"></span><span class="f400-edv f400-bold">${fmt(c.artiqMeblug)}</span></div>`
+    }
+  </div>
+
+  <div class="f400-footer">
+    <div>Bu bəyannamə yalnız məlumat məqsədi daşıyır. Rəsmi Forma 400-ü e-taxes.gov.az vasitəsilə təqdim edin.</div>
+    <div>Tərtib tarixi: ${new Date().toLocaleDateString('az-AZ')}</div>
+  </div>
+</div>`;
+  }
+
+  function renderStep() {
+    if (step === 1) return stepSirket();
+    if (step === 2) return stepSatis();
+    if (step === 3) return stepAlis();
+    if (step === 4) return stepYekun();
+    return '';
   }
 
   function render(container) {
     container.innerHTML = `
-      <div class="bey-wizard">
-        ${prog()}
-        <div class="bey-body">${renderStep()}</div>
-        <div class="bey-nav">
-          ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
-          ${step < 3
-            ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
-            : `<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
-        </div>
-      </div>`;
+<div class="bey-wizard">
+  ${prog()}
+  <div class="bey-body" id="bey-body-edv">${renderStep()}</div>
+  <div class="bey-nav">
+    ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
+    <div style="display:flex;gap:8px">
+      ${step < 4
+        ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
+        : `<button class="bey-btn bey-btn-sec" onclick="window.print()">🖨 Çap</button>
+           <button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
+    </div>
+  </div>
+</div>`;
+
     container.querySelector('#bey-back')?.addEventListener('click', () => { step--; render(container); });
     container.querySelector('#bey-next')?.addEventListener('click', () => { if (saveStep()) { step++; render(container); } });
     container.querySelector('#bey-dl')?.addEventListener('click', e => download(e.currentTarget, container));
+
+    // Live preview inputs step 2 & 3
+    if (step === 2) bindLiveStep2(container);
+    if (step === 3) bindLiveStep3(container);
+  }
+
+  function bindLiveStep2(container) {
+    const inputs = ['ev-s18','ev-s0','ev-sazad'];
+    inputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const s18   = +(document.getElementById('ev-s18')?.value||0);
+        const s0    = +(document.getElementById('ev-s0')?.value||0);
+        const sAzad = +(document.getElementById('ev-sazad')?.value||0);
+        const umDov = s18+s0+sAzad;
+        const illik = umDov*12;
+        const cixis = s18*0.18;
+        const limitCls = illik > EDV_LIMIT ? 'edv-warn-red' : illik > EDV_LIMIT*0.75 ? 'edv-warn-orange' : 'edv-warn-green';
+        const ep = id => document.getElementById(id);
+        if (ep('ep-umumi'))  ep('ep-umumi').textContent  = fmt(umDov);
+        if (ep('ep-cixis'))  ep('ep-cixis').textContent  = fmt(cixis);
+        if (ep('ep-illik')) {
+          ep('ep-illik').textContent = fmt(illik) + ' / 200 000 ₼';
+          const row = ep('ep-illik').closest('.edv-prev-row');
+          if (row) row.className = `edv-prev-row ${limitCls}`;
+        }
+        // Update alış sub-label
+        const sub = document.querySelector('#ev-s18 + span');
+        if(sub) sub.textContent = 'ƏDV = ' + fmt(cixis);
+      });
+    });
+  }
+
+  function bindLiveStep3(container) {
+    const inputs = ['ev-a18','ev-a0','ev-artiq','ev-duz'];
+    inputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const s18   = +st.satislar18||0;
+        const cixis = s18*0.18;
+        const a18   = +(document.getElementById('ev-a18')?.value||0);
+        const artiq = +(document.getElementById('ev-artiq')?.value||0);
+        const duz   = +(document.getElementById('ev-duz')?.value||0);
+        const giris = a18*0.18;
+        const kredit = giris + artiq + duz;
+        const xalis  = cixis - kredit;
+        const ode    = Math.max(0, xalis);
+        const art    = Math.max(0, -xalis);
+        const ep = id => document.getElementById(id);
+        if (ep('ep2-cixis'))  ep('ep2-cixis').textContent  = fmt(cixis);
+        if (ep('ep2-giris'))  ep('ep2-giris').textContent  = fmt(kredit);
+        if (ep('ep2-netice')) {
+          ep('ep2-netice').textContent = fmt(ode>0?ode:art);
+          const row = ep('ep2-netice').closest('.edv-prev-row');
+          if (row) row.className = `edv-prev-row ${ode>0?'total':'net'}`;
+        }
+      });
+    });
   }
 
   function saveStep() {
     if (step === 1) {
-      st.voen = val('ev-voen');
-      st.ad   = val('ev-ad');
-      st.ay   = +val('ev-ay') || 1;
-      st.il   = +val('ev-il') || new Date().getFullYear();
+      st.voen        = val('ev-voen');
+      st.ad          = val('ev-ad');
+      st.vergiOrgani = val('ev-vorgan');
+      st.ay          = +val('ev-ay') || 1;
+      st.il          = +val('ev-il') || new Date().getFullYear();
+      st.beyNov      = val('ev-nov');
       if (!st.voen) { alert('VÖEN daxil edin.'); return false; }
     }
     if (step === 2) {
@@ -1289,7 +1467,9 @@ const BeyannameEdv = (() => {
     }
     if (step === 3) {
       st.alislar18   = val('ev-a18');
+      st.alislar0    = val('ev-a0');
       st.artiqOdenis = val('ev-artiq');
+      st.duzeltme    = val('ev-duz');
     }
     return true;
   }
@@ -1309,16 +1489,15 @@ const BeyannameEdv = (() => {
       const blob = await res.blob();
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
-      a.href = url;
-      a.download = `EDV_Forma400_${st.il}_${AYLAR[(+st.ay||1)-1]}_${st.ad||'hesabat'}.xlsx`;
+      a.href     = url;
+      a.download = `EDV_Forma400_${st.il}_${String(+st.ay).padStart(2,'0')}_${(st.ad||'hesabat').replace(/[^a-zA-Z0-9_]/g,'_')}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
       btn.textContent = '✅ Yükləndi!';
       setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
     } catch (e) {
       alert('Xəta: ' + e.message);
-      btn.textContent = '⬇ Excel Yüklə';
-      btn.disabled = false;
+      btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false;
     }
   }
 
@@ -1326,7 +1505,7 @@ const BeyannameEdv = (() => {
 })();
 
 // ═══════════════════════════════════════════════════════════════════════════
-// BeyannameMenfeet — Mənfəət Vergisi Forma 101 Wizard
+// BeyannameMenfeet — Mənfəət Vergisi Forma 101 Wizard  v2 (4 addım, tam)
 // ═══════════════════════════════════════════════════════════════════════════
 const BeyannameMenfeet = (() => {
   'use strict';
@@ -1335,42 +1514,58 @@ const BeyannameMenfeet = (() => {
 
   function init(container) {
     const now = new Date();
+    const pr  = typeof Profil !== 'undefined' ? Profil.get() : {};
     st = {
-      voen: '', ad: '',
+      voen: pr.voen || '', ad: pr.ad || '', vergiOrgani: '',
       il: now.getFullYear() - 1,
-      nov: 'umumi',
-      gelir: '', xercler: '', amortz: '',
-      cari: '', menbe: '',
+      nov: pr.vergiNovu === 'bank' ? 'bank' : 'umumi',
+      gelir: '', qeyriGelir: '',
+      xcEmekHaqqi: '', xcMaterial: '', xcIcare: '', xcXidmet: '', xcFaiz: '', xcDiger: '',
+      amortz: '', zererKecirme: '',
+      cari: '', menbe: '', xarici: '',
     };
     step = 1;
     render(container);
   }
 
-  function fmt(n) {
-    if (!n || isNaN(n)) return '0,00 ₼';
-    return (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
-  }
-  function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+  const fmt = n => (!n || isNaN(n)) ? '0,00 ₼'
+    : (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
 
   function calcMV() {
-    const g  = +st.gelir   || 0;
-    const x  = +st.xercler || 0;
-    const am = +st.amortz  || 0;
-    const d  = st.nov === 'bank' ? 0.30 : 0.20;
-    const baza = Math.max(0, g - x - am);
-    const hes  = baza * d;
-    const kr   = (+st.cari || 0) + (+st.menbe || 0);
+    const g  = +st.gelir       || 0;
+    const qg = +st.qeyriGelir  || 0;
+    // Xərclər
+    const xEH = +st.xcEmekHaqqi || 0;
+    const xM  = +st.xcMaterial  || 0;
+    const xI  = +st.xcIcare     || 0;
+    const xX  = +st.xcXidmet    || 0;
+    const xF  = +st.xcFaiz      || 0;
+    const xD  = +st.xcDiger     || 0;
+    const xc  = xEH + xM + xI + xX + xF + xD;
+    const am  = +st.amortz       || 0;
+    const zk  = +st.zererKecirme || 0;
+    const d   = st.nov === 'bank' ? 0.30 : 0.20;
+    const umGelir = g + qg;
+    const baza    = Math.max(0, umGelir - xc - am - zk);
+    const hes     = baza * d;
+    const cari    = +st.cari   || 0;
+    const menbe   = +st.menbe  || 0;
+    const xarici  = +st.xarici || 0;
+    const kr      = cari + menbe + xarici;
     return {
-      g, x, am, d, baza, hes, kr,
+      g, qg, umGelir, xc, am, zk, d, baza, hes, kr,
+      xEH, xM, xI, xX, xF, xD, cari, menbe, xarici,
       odenilesek: Math.max(0, hes - kr),
       artiq:      Math.max(0, kr  - hes),
-      zerer:      g > 0 && baza === 0,
-      effPct:     g > 0 ? (hes / g * 100).toFixed(1) : '0.0',
+      zerer:      umGelir > 0 && baza === 0 && (umGelir - xc - am) < 0,
+      effPct:     umGelir > 0 ? (hes / umGelir * 100).toFixed(1) : '0.0',
+      xercRatio:  umGelir > 0 ? ((xc + am) / umGelir * 100).toFixed(1) : '0.0',
     };
   }
 
   function prog() {
-    const steps = ['Şirkət', 'Gəlir & Xərclər', 'Ödənişlər + Yekun'];
+    const steps = ['Şirkət', 'Gəlir & Xərclər', 'Kreditlər', 'Forma 101'];
     return `<div class="bey-progress">${steps.map((s, i) => `
       <div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}">
         <div class="bey-step-dot">${i+1<step?'✓':i+1}</div>
@@ -1379,132 +1574,343 @@ const BeyannameMenfeet = (() => {
     </div>`;
   }
 
-  function renderStep() {
-    if (step === 1) return stepSirket();
-    if (step === 2) return stepGelir();
-    if (step === 3) return stepOdenisYekun();
-    return '';
-  }
-
+  // ── ADDIM 1 — Şirkət ────────────────────────────────────────────────────
   function stepSirket() {
     const now = new Date();
-    const ilOptions = [now.getFullYear()-1, now.getFullYear()-2].map(y =>
+    const ilOptions = [now.getFullYear()-1, now.getFullYear()-2, now.getFullYear()-3].map(y =>
       `<option value="${y}" ${st.il == y ? 'selected' : ''}>${y}</option>`).join('');
     return `
-      <h3 class="bey-title">Şirkət məlumatları</h3>
-      <p class="bey-sub">Forma 101 — İllik Mənfəət Vergisi Bəyannaməsi</p>
-      <div class="bey-grid2">
-        <div class="bey-field">
-          <label>VÖEN</label>
-          <input id="mv-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
-        </div>
-        <div class="bey-field">
-          <label>Şirkət adı</label>
-          <input id="mv-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
-        </div>
-        <div class="bey-field">
-          <label>Hesabat ili</label>
-          <select id="mv-il" class="bey-input">${ilOptions}</select>
-        </div>
-        <div class="bey-field">
-          <label>Şirkət növü</label>
-          <select id="mv-nov" class="bey-input">
-            <option value="umumi" ${st.nov==='umumi'?'selected':''}>MMC / ASC / SC — 20%</option>
-            <option value="bank"  ${st.nov==='bank' ?'selected':''}>Bank / Sığorta — 30%</option>
-          </select>
-        </div>
-      </div>`;
+<h3 class="bey-title">Şirkət məlumatları</h3>
+<p class="bey-sub">Forma 101 — İllik Mənfəət Vergisi Bəyannaməsi. Son tarix: <strong>31 Mart</strong>.</p>
+<div class="bey-grid2">
+  <div class="bey-field">
+    <label>VÖEN</label>
+    <input id="mv-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
+  </div>
+  <div class="bey-field">
+    <label>Şirkət adı</label>
+    <input id="mv-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
+  </div>
+  <div class="bey-field">
+    <label>Hesabat ili</label>
+    <select id="mv-il" class="bey-input">${ilOptions}</select>
+  </div>
+  <div class="bey-field">
+    <label>Şirkət / Müəssisə növü</label>
+    <select id="mv-nov" class="bey-input">
+      <option value="umumi" ${st.nov==='umumi'?'selected':''}>MMC / ASC / SC / Kooperativ — 20%</option>
+      <option value="bank"  ${st.nov==='bank' ?'selected':''}>Bank, kredit ittifaqı, sığorta — 30%</option>
+    </select>
+  </div>
+  <div class="bey-field">
+    <label>Vergi orqanı</label>
+    <input id="mv-vorgan" class="bey-input" value="${st.vergiOrgani||''}" placeholder="Bakı Vergi Dairəsi №1">
+  </div>
+</div>
+<div class="edv-info-box">
+  <div class="edv-ib-title">📅 Mənfəət Vergisi Tarixləri</div>
+  <div class="edv-ib-text">
+    <strong>Rüblük avans:</strong> 15 mart, 15 iyun, 15 sentyabr, 15 dekabr<br>
+    <strong>İllik bəyannamə:</strong> 31 mart (keçən il üçün)<br>
+    <strong>Zərər keçirmə:</strong> Ardıcıl 5 il (VM m.130)
+  </div>
+</div>`;
   }
 
+  // ── ADDIM 2 — Gəlir & Xərclər ──────────────────────────────────────────
   function stepGelir() {
+    const c = calcMV();
+    const amortzLink = typeof Amortizasiya !== 'undefined'
+      ? `<button type="button" class="bey-link-btn" onclick="App.openToolPub('amortz')">📉 Amortizasiya alətini aç</button>` : '';
     return `
-      <h3 class="bey-title">Gəlir və xərclər</h3>
-      <p class="bey-sub">Vergitutma bazası = Gəlir − Xərclər − Amortizasiya (VM m.104)</p>
-      <div class="bey-field">
-        <label>Ümumi gəlir (AZN)</label>
-        <input type="number" id="mv-gelir" class="bey-input" value="${st.gelir}" placeholder="0" min="0">
-        <span class="bey-sub">Satışdan gəlir + qeyri-əməliyyat gəlirləri</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>Gəlirdən çıxılan xərclər (AZN)</label>
-        <input type="number" id="mv-xercler" class="bey-input" value="${st.xercler}" placeholder="0" min="0">
-        <span class="bey-sub">Əmək haqqı, materiallar, icarə, xidmətlər (VM m.108–118)</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>Amortizasiya xərcləri (AZN)</label>
-        <input type="number" id="mv-amortz" class="bey-input" value="${st.amortz}" placeholder="0" min="0">
-        <span class="bey-sub">Əsas vəsaitlər üzrə amortizasiya (VM m.114)</span>
-      </div>`;
+<h3 class="bey-title">Gəlir və xərclər — Bölmə I</h3>
+<p class="bey-sub">Vergitutma bazası = (Əməliyyat gəliri + Qeyri-əməliyyat gəliri) − Xərclər − Amortizasiya − Keçirilmiş zərər</p>
+
+<div class="mv-gelir-section">
+  <div class="mv-section-title">📈 Gəlirlər</div>
+  <div class="bey-grid2">
+    <div class="bey-field">
+      <label>Satışdan gəlir (AZN) <span class="bey-req">*</span></label>
+      <input type="number" id="mv-gelir" class="bey-input mv-live" value="${st.gelir}" placeholder="0" min="0">
+      <span class="bey-sub">Malların satışı, xidmət göstərilməsi</span>
+    </div>
+    <div class="bey-field">
+      <label>Qeyri-əməliyyat gəlirləri (AZN)</label>
+      <input type="number" id="mv-qgelir" class="bey-input mv-live" value="${st.qeyriGelir}" placeholder="0" min="0">
+      <span class="bey-sub">Faiz, dividend, kirayə, aktiv satışından gəlir</span>
+    </div>
+  </div>
+</div>
+
+<div class="mv-gelir-section" style="margin-top:16px">
+  <div class="mv-section-title">📉 Xərclər (VM m.108–118)</div>
+  <div class="bey-grid2">
+    <div class="bey-field">
+      <label>Əmək haqqı xərcləri</label>
+      <input type="number" id="mv-xeh" class="bey-input mv-live" value="${st.xcEmekHaqqi}" placeholder="0" min="0">
+    </div>
+    <div class="bey-field">
+      <label>Material / mal dəyəri</label>
+      <input type="number" id="mv-xm" class="bey-input mv-live" value="${st.xcMaterial}" placeholder="0" min="0">
+    </div>
+    <div class="bey-field">
+      <label>İcarə xərcləri</label>
+      <input type="number" id="mv-xi" class="bey-input mv-live" value="${st.xcIcare}" placeholder="0" min="0">
+    </div>
+    <div class="bey-field">
+      <label>Xidmət alınması</label>
+      <input type="number" id="mv-xx" class="bey-input mv-live" value="${st.xcXidmet}" placeholder="0" min="0">
+    </div>
+    <div class="bey-field">
+      <label>Faiz xərcləri (VM m.109)</label>
+      <input type="number" id="mv-xf" class="bey-input mv-live" value="${st.xcFaiz}" placeholder="0" min="0">
+    </div>
+    <div class="bey-field">
+      <label>Digər xərclər</label>
+      <input type="number" id="mv-xd" class="bey-input mv-live" value="${st.xcDiger}" placeholder="0" min="0">
+    </div>
+  </div>
+</div>
+
+<div class="mv-gelir-section" style="margin-top:16px">
+  <div class="mv-section-title">🔧 Amortizasiya & Zərər Keçirmə (VM m.114, m.130)</div>
+  <div class="bey-grid2">
+    <div class="bey-field">
+      <label>Amortizasiya xərcləri (AZN)</label>
+      <input type="number" id="mv-amortz" class="bey-input mv-live" value="${st.amortz}" placeholder="0" min="0">
+      <span class="bey-sub">${amortzLink}</span>
+    </div>
+    <div class="bey-field">
+      <label>Əvvəlki illər zərəri (keçirilən) (AZN)</label>
+      <input type="number" id="mv-zerer" class="bey-input mv-live" value="${st.zererKecirme}" placeholder="0" min="0">
+      <span class="bey-sub">Max 5 il. Hər il cari ilin vergi bazasının 50%-indən çox olmaz.</span>
+    </div>
+  </div>
+</div>
+
+<div class="mv-baza-preview" id="mv-baza-prev">
+  <div class="mv-bp-title">📊 Canlı Baza Hesablaması</div>
+  <div class="mv-bp-row"><span>Ümumi gəlir</span><span id="mbp-gelir">${fmt(c.umGelir)}</span></div>
+  <div class="mv-bp-row sub"><span>− Xərclər</span><span id="mbp-xc">${fmt(c.xc)}</span></div>
+  <div class="mv-bp-row sub"><span>− Amortizasiya</span><span id="mbp-am">${fmt(c.am)}</span></div>
+  ${+st.zererKecirme > 0 ? `<div class="mv-bp-row sub"><span>− Zərər keçirmə</span><span id="mbp-zk">${fmt(c.zk)}</span></div>` : '<div id="mbp-zk-row"></div>'}
+  <div class="mv-bp-row baza"><span>Vergitutma bazası</span><span id="mbp-baza">${fmt(c.baza)}</span></div>
+  <div class="mv-bp-row vergi"><span>Hesablanmış vergi (${(c.d*100).toFixed(0)}%)</span><span id="mbp-vergi">${fmt(c.hes)}</span></div>
+  <div class="mv-bp-row eff"><span>Effektiv dərəcə (gəlirdən %)</span><span id="mbp-eff">${c.effPct}%</span></div>
+</div>`;
   }
 
-  function stepOdenisYekun() {
+  // ── ADDIM 3 — Kreditlər ────────────────────────────────────────────────
+  function stepKreditler() {
+    const c = calcMV();
+    const rubAvansBaza = c.hes / 4;
+    return `
+<h3 class="bey-title">Ödənilmiş kreditlər — Bölmə II</h3>
+<p class="bey-sub">İl ərzində ödənilmiş avanslar və mənbədə tutulmalar hesablanmış vergidən çıxılır.</p>
+
+<div class="bey-field">
+  <label>🗓 Cari (avans) ödənişlər (AZN)</label>
+  <input type="number" id="mv-cari" class="bey-input" value="${st.cari}" placeholder="0" min="0">
+  <span class="bey-sub">Rüblük avans: mart, iyun, sentyabr, dekabr 15-ə qədər</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>🔄 Mənbədə tutulmuş vergi (AZN)</label>
+  <input type="number" id="mv-menbe" class="bey-input" value="${st.menbe}" placeholder="0" min="0">
+  <span class="bey-sub">Qeyri-rezidentlərə ödənişlərdən tutulmuş vergi (VM m.125)</span>
+</div>
+<div class="bey-field" style="margin-top:14px">
+  <label>🌐 Xaricdə ödənilmiş vergi (AZN)</label>
+  <input type="number" id="mv-xarici" class="bey-input" value="${st.xarici}" placeholder="0" min="0">
+  <span class="bey-sub">Beynəlxalq müqavilə əsasında xaricdə ödənilmiş vergi (VM m.108)</span>
+</div>
+
+${c.hes > 0 ? `
+<div class="mv-avans-box" style="margin-top:20px">
+  <div class="mv-section-title">📅 Növbəti il üçün tövsiyə olunan rüblük avanslar</div>
+  <p style="font-size:12px;color:var(--text3);margin:0 0 12px">Cari il bəyannaməsi məbləğinə əsaslanan (${fmt(c.hes)} ÷ 4)</p>
+  <div class="mv-avans-grid">
+    <div class="mv-avans-item"><span class="mv-avans-date">15 Mart</span><span class="mv-avans-amt">${fmt(rubAvansBaza)}</span></div>
+    <div class="mv-avans-item"><span class="mv-avans-date">15 İyun</span><span class="mv-avans-amt">${fmt(rubAvansBaza)}</span></div>
+    <div class="mv-avans-item"><span class="mv-avans-date">15 Sentyabr</span><span class="mv-avans-amt">${fmt(rubAvansBaza)}</span></div>
+    <div class="mv-avans-item"><span class="mv-avans-date">15 Dekabr</span><span class="mv-avans-amt">${fmt(rubAvansBaza)}</span></div>
+  </div>
+  <div style="font-size:11px;color:var(--text3);margin-top:8px">Cəmi illik avans: ${fmt(c.hes)} — Bu hesablandı, ödənilmədi.</div>
+</div>` : ''}`;
+  }
+
+  // ── ADDIM 4 — Forma 101 Yekun ───────────────────────────────────────────
+  function stepYekun() {
     const c = calcMV();
     const dPct = (c.d * 100).toFixed(0);
     return `
-      <h3 class="bey-title">Ödənişlər və yekun</h3>
-      <div class="bey-field">
-        <label>İl ərzindəki cari (avans) ödənişlər (AZN)</label>
-        <input type="number" id="mv-cari" class="bey-input" value="${st.cari}" placeholder="0" min="0">
-        <span class="bey-sub">Rüblük avans: mart, iyun, sentyabr, dekabr 15-ə qədər</span>
-      </div>
-      <div class="bey-field" style="margin-top:12px">
-        <label>Mənbədə tutulmuş vergi (AZN)</label>
-        <input type="number" id="mv-menbe" class="bey-input" value="${st.menbe}" placeholder="0" min="0">
-        <span class="bey-sub">Qeyri-rezidentlərə ödənişlərdən tutulmuş vergi (VM m.125)</span>
-      </div>
+<h3 class="bey-title">Forma 101 — Mənfəət Vergisi Yekunu</h3>
 
-      <div class="edv-yekun" style="margin-top:20px">
-        <div class="edv-yekun-title">📊 ${st.il} — Mənfəət Vergisi Yekunu</div>
-        <div class="r-row"><span>Ümumi gəlir</span><span>${fmt(c.g)}</span></div>
-        ${c.x  > 0 ? `<div class="r-row green"><span>Xərclər</span><span>− ${fmt(c.x)}</span></div>`  : ''}
-        ${c.am > 0 ? `<div class="r-row green"><span>Amortizasiya</span><span>− ${fmt(c.am)}</span></div>` : ''}
-        <div class="r-row"><span>Vergitutma bazası</span><span><strong>${fmt(c.baza)}</strong></span></div>
-        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
-        <div class="r-row red"><span>Mənfəət vergisi (${dPct}%)</span><span>${fmt(c.hes)}</span></div>
-        ${c.kr > 0 ? `<div class="r-row green"><span>Kreditlər (cari + mənbə)</span><span>− ${fmt(c.kr)}</span></div>` : ''}
-        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
-        ${c.odenilesek > 0
-          ? `<div class="r-row total"><span>Ödəniləcək (31 mart)</span><span>${fmt(c.odenilesek)}</span></div>`
-          : `<div class="r-row net"><span>Artıq ödəniş (geri qaytarılır)</span><span>${fmt(c.artiq)}</span></div>`
-        }
-        ${c.zerer ? `<div style="margin-top:8px;font-size:12px;color:var(--accent)">⚠️ Zərər — növbəti 5 ilə keçirilə bilər (VM m.130)</div>` : ''}
-      </div>`;
+${c.zerer ? `<div class="edv-warn-box orange" style="margin-bottom:16px">
+  ⚠️ Cari ildə zərər var (${fmt(Math.abs(c.umGelir - c.xc - c.am))}). Bu məbləğ növbəti <strong>5 ildə</strong> vergi bazasından çıxıla bilər (VM m.130).
+</div>` : ''}
+
+<div class="mv-forma101">
+  <div class="f400-header">
+    <div class="f400-title">Mənfəət Vergisi Bəyannaməsi — Forma 101</div>
+    <div class="f400-meta">
+      <span>${st.ad}</span>
+      <span>VÖEN: ${st.voen}</span>
+      <span>${st.il}-ci il</span>
+      <span>${st.nov === 'bank' ? 'Bank/Sığorta — 30%' : 'MMC/ASC — 20%'}</span>
+    </div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə I — Gəlirlər</div>
+    <div class="f400-row"><span class="f400-code">010</span><span class="f400-lbl">Satışdan gəlir</span><span class="f400-val">${fmt(c.g)}</span></div>
+    ${c.qg > 0 ? `<div class="f400-row"><span class="f400-code">020</span><span class="f400-lbl">Qeyri-əməliyyat gəlirləri</span><span class="f400-val">${fmt(c.qg)}</span></div>` : ''}
+    <div class="f400-row total"><span class="f400-code">030</span><span class="f400-lbl">Ümumi gəlir</span><span class="f400-val">${fmt(c.umGelir)}</span></div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə II — Xərclər</div>
+    ${c.xEH > 0 ? `<div class="f400-row"><span class="f400-code">100</span><span class="f400-lbl">Əmək haqqı xərcləri</span><span class="f400-val">${fmt(c.xEH)}</span></div>` : ''}
+    ${c.xM  > 0 ? `<div class="f400-row"><span class="f400-code">110</span><span class="f400-lbl">Material / mal dəyəri</span><span class="f400-val">${fmt(c.xM)}</span></div>` : ''}
+    ${c.xI  > 0 ? `<div class="f400-row"><span class="f400-code">120</span><span class="f400-lbl">İcarə xərcləri</span><span class="f400-val">${fmt(c.xI)}</span></div>` : ''}
+    ${c.xX  > 0 ? `<div class="f400-row"><span class="f400-code">125</span><span class="f400-lbl">Xidmət alınması</span><span class="f400-val">${fmt(c.xX)}</span></div>` : ''}
+    ${c.xF  > 0 ? `<div class="f400-row"><span class="f400-code">130</span><span class="f400-lbl">Faiz xərcləri</span><span class="f400-val">${fmt(c.xF)}</span></div>` : ''}
+    ${c.xD  > 0 ? `<div class="f400-row"><span class="f400-code">140</span><span class="f400-lbl">Digər xərclər</span><span class="f400-val">${fmt(c.xD)}</span></div>` : ''}
+    ${c.am  > 0 ? `<div class="f400-row"><span class="f400-code">150</span><span class="f400-lbl">Amortizasiya xərcləri (VM m.114)</span><span class="f400-val">${fmt(c.am)}</span></div>` : ''}
+    ${c.zk  > 0 ? `<div class="f400-row"><span class="f400-code">155</span><span class="f400-lbl">Keçirilmiş zərər (VM m.130)</span><span class="f400-val">${fmt(c.zk)}</span></div>` : ''}
+    <div class="f400-row total"><span class="f400-code">160</span><span class="f400-lbl">Cəmi xərclər</span><span class="f400-val">${fmt(c.xc + c.am + c.zk)}</span></div>
+  </div>
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə III — Vergitutma Bazası və Vergi</div>
+    <div class="f400-row baza-row"><span class="f400-code">200</span><span class="f400-lbl">Vergitutma bazası (030 − 160)</span><span class="f400-val f400-bold">${fmt(c.baza)}</span></div>
+    <div class="f400-row"><span class="f400-code">210</span><span class="f400-lbl">Vergi dərəcəsi</span><span class="f400-val">${dPct}%</span></div>
+    <div class="f400-row red"><span class="f400-code">220</span><span class="f400-lbl">Hesablanmış vergi (200 × ${dPct}%)</span><span class="f400-val f400-bold">${fmt(c.hes)}</span></div>
+  </div>
+
+  ${c.kr > 0 ? `
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə IV — Kreditlər</div>
+    ${c.cari  > 0 ? `<div class="f400-row green"><span class="f400-code">300</span><span class="f400-lbl">Avans ödənişlər</span><span class="f400-val">− ${fmt(c.cari)}</span></div>` : ''}
+    ${c.menbe > 0 ? `<div class="f400-row green"><span class="f400-code">310</span><span class="f400-lbl">Mənbədə tutulmuş</span><span class="f400-val">− ${fmt(c.menbe)}</span></div>` : ''}
+    ${c.xarici> 0 ? `<div class="f400-row green"><span class="f400-code">320</span><span class="f400-lbl">Xaricdə ödənilmiş</span><span class="f400-val">− ${fmt(c.xarici)}</span></div>` : ''}
+    <div class="f400-row total"><span class="f400-code">330</span><span class="f400-lbl">Cəmi kreditlər</span><span class="f400-val">${fmt(c.kr)}</span></div>
+  </div>` : ''}
+
+  <div class="f400-section">
+    <div class="f400-sec-title">Bölmə V — Nəticə</div>
+    ${c.odenilesek > 0
+      ? `<div class="f400-row net-pay"><span class="f400-code">400</span><span class="f400-lbl">Ödəniləcək vergi (220 − 330)</span><span class="f400-val f400-bold">${fmt(c.odenilesek)}</span></div>
+         <div class="f400-row"><span class="f400-code">410</span><span class="f400-lbl">Son ödəmə tarixi</span><span class="f400-val">31 mart ${+st.il + 1}</span></div>`
+      : `<div class="f400-row net-refund"><span class="f400-code">400</span><span class="f400-lbl">Artıq ödəniş (geri qaytarılır)</span><span class="f400-val f400-bold">${fmt(c.artiq)}</span></div>`
+    }
+  </div>
+
+  <div class="mv-analytics">
+    <div class="mv-an-item"><span class="mv-an-lbl">Effektiv vergi dərəcəsi</span><span class="mv-an-val">${c.effPct}%</span></div>
+    <div class="mv-an-item"><span class="mv-an-lbl">Xərc / Gəlir nisbəti</span><span class="mv-an-val">${c.xercRatio}%</span></div>
+    <div class="mv-an-item"><span class="mv-an-lbl">Ödənilmiş kreditlər</span><span class="mv-an-val">${fmt(c.kr)}</span></div>
+  </div>
+
+  <div class="f400-footer">
+    <div>Bu bəyannamə yalnız məlumat məqsədi daşıyır. Rəsmi Forma 101-i e-taxes.gov.az vasitəsilə təqdim edin.</div>
+    <div>Tərtib tarixi: ${new Date().toLocaleDateString('az-AZ')}</div>
+  </div>
+</div>`;
+  }
+
+  function renderStep() {
+    if (step === 1) return stepSirket();
+    if (step === 2) return stepGelir();
+    if (step === 3) return stepKreditler();
+    if (step === 4) return stepYekun();
+    return '';
   }
 
   function render(container) {
     container.innerHTML = `
-      <div class="bey-wizard">
-        ${prog()}
-        <div class="bey-body">${renderStep()}</div>
-        <div class="bey-nav">
-          ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
-          ${step < 3
-            ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
-            : `<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
-        </div>
-      </div>`;
+<div class="bey-wizard">
+  ${prog()}
+  <div class="bey-body">${renderStep()}</div>
+  <div class="bey-nav">
+    ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
+    <div style="display:flex;gap:8px">
+      ${step < 4
+        ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
+        : `<button class="bey-btn bey-btn-sec" onclick="window.print()">🖨 Çap</button>
+           <button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
+    </div>
+  </div>
+</div>`;
+
     container.querySelector('#bey-back')?.addEventListener('click', () => { step--; render(container); });
     container.querySelector('#bey-next')?.addEventListener('click', () => { if (saveStep()) { step++; render(container); } });
     container.querySelector('#bey-dl')?.addEventListener('click', e => download(e.currentTarget, container));
+    if (step === 2) bindLiveStep2(container);
+  }
+
+  function bindLiveStep2(container) {
+    const IDS = ['mv-gelir','mv-qgelir','mv-xeh','mv-xm','mv-xi','mv-xx','mv-xf','mv-xd','mv-amortz','mv-zerer'];
+    IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const g  = +(document.getElementById('mv-gelir')?.value||0);
+        const qg = +(document.getElementById('mv-qgelir')?.value||0);
+        const xEH= +(document.getElementById('mv-xeh')?.value||0);
+        const xM = +(document.getElementById('mv-xm')?.value||0);
+        const xI = +(document.getElementById('mv-xi')?.value||0);
+        const xX = +(document.getElementById('mv-xx')?.value||0);
+        const xF = +(document.getElementById('mv-xf')?.value||0);
+        const xD = +(document.getElementById('mv-xd')?.value||0);
+        const am = +(document.getElementById('mv-amortz')?.value||0);
+        const zk = +(document.getElementById('mv-zerer')?.value||0);
+        const d  = st.nov === 'bank' ? 0.30 : 0.20;
+        const xc  = xEH+xM+xI+xX+xF+xD;
+        const umG = g+qg;
+        const baza = Math.max(0, umG - xc - am - zk);
+        const hes  = baza * d;
+        const effPct = umG > 0 ? (hes/umG*100).toFixed(1) : '0.0';
+        const ep = id => document.getElementById(id);
+        if(ep('mbp-gelir')) ep('mbp-gelir').textContent = fmt(umG);
+        if(ep('mbp-xc'))    ep('mbp-xc').textContent    = fmt(xc);
+        if(ep('mbp-am'))    ep('mbp-am').textContent     = fmt(am);
+        if(ep('mbp-baza'))  ep('mbp-baza').textContent   = fmt(baza);
+        if(ep('mbp-vergi')) ep('mbp-vergi').textContent  = fmt(hes);
+        if(ep('mbp-eff'))   ep('mbp-eff').textContent    = effPct + '%';
+        const zkRow = ep('mbp-zk-row');
+        if (zkRow && zk > 0) {
+          zkRow.outerHTML = `<div class="mv-bp-row sub"><span>− Zərər keçirmə</span><span id="mbp-zk">${fmt(zk)}</span></div>`;
+        }
+      });
+    });
   }
 
   function saveStep() {
     if (step === 1) {
-      st.voen = val('mv-voen');
-      st.ad   = val('mv-ad');
-      st.il   = +val('mv-il') || new Date().getFullYear() - 1;
-      st.nov  = val('mv-nov') || 'umumi';
+      st.voen        = val('mv-voen');
+      st.ad          = val('mv-ad');
+      st.il          = +val('mv-il') || new Date().getFullYear() - 1;
+      st.nov         = val('mv-nov') || 'umumi';
+      st.vergiOrgani = val('mv-vorgan');
       if (!st.voen) { alert('VÖEN daxil edin.'); return false; }
     }
     if (step === 2) {
-      st.gelir   = val('mv-gelir');
-      st.xercler = val('mv-xercler');
-      st.amortz  = val('mv-amortz');
+      st.gelir        = val('mv-gelir');
+      st.qeyriGelir   = val('mv-qgelir');
+      st.xcEmekHaqqi  = val('mv-xeh');
+      st.xcMaterial   = val('mv-xm');
+      st.xcIcare      = val('mv-xi');
+      st.xcXidmet     = val('mv-xx');
+      st.xcFaiz       = val('mv-xf');
+      st.xcDiger      = val('mv-xd');
+      st.amortz       = val('mv-amortz');
+      st.zererKecirme = val('mv-zerer');
       if (!st.gelir) { alert('Ümumi gəliri daxil edin.'); return false; }
     }
     if (step === 3) {
       st.cari  = val('mv-cari');
       st.menbe = val('mv-menbe');
+      st.xarici= val('mv-xarici');
     }
     return true;
   }
@@ -1524,7 +1930,7 @@ const BeyannameMenfeet = (() => {
       const blob = await res.blob();
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
-      a.href = url;
+      a.href     = url;
       a.download = `MenfeetVergisi_Forma101_${st.il}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
@@ -1532,8 +1938,7 @@ const BeyannameMenfeet = (() => {
       setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
     } catch (e) {
       alert('Xəta: ' + e.message);
-      btn.textContent = '⬇ Excel Yüklə';
-      btn.disabled = false;
+      btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false;
     }
   }
 

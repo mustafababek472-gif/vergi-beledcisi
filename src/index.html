@@ -42,19 +42,9 @@
     <!-- ── Main content ───────────────────────── -->
     <main class="main-content" id="main-content">
 
-      <!-- Welcome screen -->
+      <!-- Dashboard / Welcome screen -->
       <div class="welcome-screen" id="welcome-screen">
-        <div class="welcome-hero">
-          <div class="welcome-emoji">⚖️</div>
-          <h1>Azərbaycan Vergi Bələdçisi</h1>
-          <p>2026-cı il vergi qanunvericiliyinə əsaslanan tam məlumat və hesablama platforması</p>
-          <div class="welcome-stats">
-            <div class="stat"><span class="stat-num">10</span><span class="stat-lbl">Vergi növü</span></div>
-            <div class="stat"><span class="stat-num">8+</span><span class="stat-lbl">Forma / Bəyannamə</span></div>
-            <div class="stat"><span class="stat-num">2026</span><span class="stat-lbl">Ən son qanun</span></div>
-          </div>
-          <p class="welcome-hint">Sol menyudan vergi növünü seçin →</p>
-        </div>
+        <!-- buildDashboard() tərəfindən doldurulur -->
       </div>
 
       <!-- Maaş Cədvəli screen -->
@@ -62,7 +52,7 @@
         <div class="tool-screen-header">
           <button class="tool-back-btn" id="btn-back-maas">← Geri</button>
           <h2>👥 Maaş Cədvəli</h2>
-          <button class="tool-print-btn" onclick="window.print()" title="Çap et">🖨 Çap</button>
+          <button class="tool-print-btn" onclick="window.print()">🖨 Çap</button>
         </div>
         <div id="maas-cedvel-mount"></div>
       </div>
@@ -72,9 +62,46 @@
         <div class="tool-screen-header">
           <button class="tool-back-btn" id="btn-back-teqvim">← Geri</button>
           <h2>📅 Vergi Təqvimi 2026</h2>
-          <button class="tool-print-btn" onclick="window.print()" title="Çap et">🖨 Çap</button>
+          <button class="tool-print-btn" onclick="window.print()">🖨 Çap</button>
         </div>
         <div id="teqvim-mount"></div>
+      </div>
+
+      <!-- Amortizasiya screen -->
+      <div class="tool-screen" id="screen-amortz" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-amortz">← Geri</button>
+          <h2>📉 Amortizasiya Kalkulyatoru</h2>
+          <button class="tool-print-btn" onclick="window.print()">🖨 Çap</button>
+        </div>
+        <div id="amortz-mount"></div>
+      </div>
+
+      <!-- Rejim Müqayisəsi screen -->
+      <div class="tool-screen" id="screen-muqayise" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-muqayise">← Geri</button>
+          <h2>⚖️ Vergi Rejimlər Müqayisəsi</h2>
+        </div>
+        <div id="muqayise-mount"></div>
+      </div>
+
+      <!-- Hesablama Tarixi screen -->
+      <div class="tool-screen" id="screen-tarix" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-tarix">← Geri</button>
+          <h2>🕐 Hesablama Tarixi</h2>
+        </div>
+        <div id="tarix-mount"></div>
+      </div>
+
+      <!-- Şirkət Profili screen -->
+      <div class="tool-screen" id="screen-profil" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-profil">← Geri</button>
+          <h2>⚙️ Şirkət Profili</h2>
+        </div>
+        <div id="profil-mount"></div>
       </div>
 
       <!-- Tax detail view -->
@@ -113,6 +140,10 @@
   <script src="js/ui/testler.js"></script>
   <script src="js/ui/maas-cedvel.js"></script>
   <script src="js/ui/vergi-teqvimi.js"></script>
+  <script src="js/ui/amortizasiya.js"></script>
+  <script src="js/ui/muqayise.js"></script>
+  <script src="js/ui/tarix.js"></script>
+  <script src="js/ui/profil.js"></script>
   <script src="js/ui/app.js"></script>
   <script src="js/ai/chat.js"></script>
 </body>

@@ -47,6 +47,16 @@ const App = (() => {
     // Tool screen back buttons
     document.getElementById('btn-back-maas')?.addEventListener('click', goHome);
     document.getElementById('btn-back-teqvim')?.addEventListener('click', goHome);
+    document.getElementById('btn-back-amortz')?.addEventListener('click', goHome);
+    document.getElementById('btn-back-muqayise')?.addEventListener('click', goHome);
+    document.getElementById('btn-back-tarix')?.addEventListener('click', goHome);
+    document.getElementById('btn-back-profil')?.addEventListener('click', goHome);
+
+    // Profil dəyişikliyi → dashboard-ı yenilə
+    document.addEventListener('profil-updated', () => buildDashboard());
+
+    // İlk açılışda dashboard
+    buildDashboard();
 
     // Beyannamə tab-da print düyməsi
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -125,6 +135,160 @@ const App = (() => {
     });
   }
 
+  // ── Dashboard ────────────────────────────────────────────────────────────
+  function buildDashboard() {
+    const ws = document.getElementById('welcome-screen');
+    if (!ws) return;
+
+    const profil   = typeof Profil !== 'undefined' ? Profil.get() : {};
+    const tarixList = typeof Tarix !== 'undefined'  ? Tarix.getAll().slice(0, 5) : [];
+    const today     = new Date(); today.setHours(0,0,0,0);
+
+    // Yaxınlaşan tarixlər (30 gün)
+    const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                   'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+    const soon  = getUpcomingDeadlines(today, 30);
+
+    const profilHtml = profil.ad ? `
+<div class="db-profil-bar" id="db-profil-bar">
+  <div class="db-profil-info">
+    <span class="db-profil-emoji">${profil.tip === 'sirket' ? '🏢' : '👤'}</span>
+    <div>
+      <div class="db-profil-name">${profil.ad}</div>
+      ${profil.voen ? `<div class="db-profil-voen">VÖEN: ${profil.voen}</div>` : ''}
+    </div>
+  </div>
+  <button class="db-profil-edit" onclick="App.openToolPub('profil')">✏️ Düzəlt</button>
+</div>` : `
+<div class="db-setup-bar" id="db-setup-bar">
+  <span>👋 Başlamaq üçün şirkət profilinizi qurun</span>
+  <button class="mc-btn mc-btn-add" style="font-size:12px;padding:6px 14px" onclick="App.openToolPub('profil')">Profil yarat →</button>
+</div>`;
+
+    const soonHtml = soon.length ? `
+<div class="db-section">
+  <div class="db-section-title">🔔 Növbəti 30 gün — Ödəmə tarixləri</div>
+  <div class="db-deadlines">
+    ${soon.map(e => {
+      const diff = Math.ceil((e.tarix - today) / 86400000);
+      const cls  = diff <= 3 ? 'urgent' : diff <= 10 ? 'soon' : 'ok';
+      const diffStr = diff === 0 ? 'Bu gün!' : diff === 1 ? 'Sabah!' : `${diff} gün`;
+      return `<div class="db-dl-item ${cls}">
+        <span class="db-dl-emoji">${e.emoji}</span>
+        <span class="db-dl-name">${e.ad}</span>
+        <span class="db-dl-date">${e.tarix.getDate()} ${AYLAR[e.tarix.getMonth()]}</span>
+        <span class="db-dl-diff ${cls}">${diffStr}</span>
+      </div>`;
+    }).join('')}
+  </div>
+</div>` : '';
+
+    const tarixHtml = tarixList.length ? `
+<div class="db-section">
+  <div class="db-section-title">🕐 Son hesablamalar</div>
+  <div class="db-tarix-list">
+    ${tarixList.map(e => {
+      const d   = new Date(e.ts);
+      const ts  = `${d.getDate().toString().padStart(2,'0')}.${(d.getMonth()+1).toString().padStart(2,'0')} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+      const amt = e.amount != null ? (e.amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₼' : '';
+      return `<div class="db-th-row" data-id="${e.taxId}" style="cursor:pointer" title="${e.detail || ''}">
+        <span class="db-th-lbl">${e.label}</span>
+        ${e.detail ? `<span class="db-th-detail">${e.detail}</span>` : ''}
+        ${amt       ? `<span class="db-th-amt">${amt}</span>` : ''}
+        <span class="db-th-ts">${ts}</span>
+      </div>`;
+    }).join('')}
+  </div>
+  <button class="db-link" onclick="App.openToolPub('tarix')">Hamısına bax →</button>
+</div>` : '';
+
+    const QUICK = [
+      { id: 'gelir',      emoji: '💼', label: 'Gəlir Vergisi' },
+      { id: 'sv',         emoji: '🛒', label: 'Sadələşdirilmiş V.' },
+      { id: 'edv',        emoji: '🧾', label: 'ƏDV' },
+      { id: 'menfeet',    emoji: '🏢', label: 'Mənfəət Vergisi' },
+      { id: 'maas-cedvel',emoji: '👥', label: 'Maaş Cədvəli',   tool: true },
+      { id: 'muqayise',   emoji: '⚖️', label: 'Rejim Müqayisəsi', tool: true },
+      { id: 'amortz',     emoji: '📉', label: 'Amortizasiya',    tool: true },
+      { id: 'teqvim',     emoji: '📅', label: 'Vergi Təqvimi',   tool: true },
+    ];
+
+    ws.innerHTML = `
+<div class="db-shell">
+  ${profilHtml}
+
+  <div class="db-hero" id="db-hero">
+    <div class="welcome-emoji">⚖️</div>
+    <h1>Azərbaycan Vergi Bələdçisi</h1>
+    <p>2026 Vergi Məcəlləsinə əsaslanan tam hesablama və bəyannamə platforması</p>
+  </div>
+
+  ${soonHtml}
+
+  <div class="db-section">
+    <div class="db-section-title">⚡ Tez keçid</div>
+    <div class="db-quick">
+      ${QUICK.map(q => `
+      <button class="db-quick-btn" data-id="${q.id}" data-tool="${q.tool||false}">
+        <span class="db-quick-emoji">${q.emoji}</span>
+        <span class="db-quick-lbl">${q.label}</span>
+      </button>`).join('')}
+    </div>
+  </div>
+
+  ${tarixHtml}
+</div>`;
+
+    ws.querySelectorAll('.db-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tool === 'true') openTool(btn.dataset.id);
+        else selectTax(btn.dataset.id);
+      });
+    });
+
+    ws.querySelectorAll('.db-th-row[data-id]').forEach(row => {
+      row.addEventListener('click', () => {
+        const id = row.dataset.id;
+        const isTool = ['amortz','muqayise','maas-cedvel','teqvim','tarix','profil'].includes(id);
+        if (isTool) openTool(id); else selectTax(id);
+      });
+    });
+  }
+
+  function getUpcomingDeadlines(today, days) {
+    const end = new Date(today); end.setDate(end.getDate() + days);
+    const il  = today.getFullYear();
+    const ev  = [];
+    const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                   'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+    // ƏDV / DSMF — hər ay 20
+    for (let m = 0; m < 12; m++) {
+      const d = new Date(il, m, 20);
+      if (d >= today && d <= end) {
+        ev.push({ tarix:d, emoji:'🧾', ad:'ƏDV Forma 400' });
+        ev.push({ tarix:d, emoji:'🏥', ad:'DSMF Forma 3-A' });
+      }
+    }
+    // SV — rüblük ay 20
+    [3,6,9,12].forEach(mon => {
+      const d = new Date(il, mon, 20);
+      if (d >= today && d <= end) ev.push({ tarix:d, emoji:'🛒', ad:'SV Bəyannaməsi' });
+    });
+    // MV / GV — mart 31
+    const mv = new Date(il, 2, 31);
+    if (mv >= today && mv <= end) {
+      ev.push({ tarix:mv, emoji:'🏢', ad:'MV Forma 101' });
+      ev.push({ tarix:mv, emoji:'💼', ad:'GV Forma 100' });
+    }
+    // Torpaq/Əmlak — iyul 15 + noyabr 15
+    [new Date(il,6,15), new Date(il,10,15)].forEach(d => {
+      if (d >= today && d <= end) {
+        ev.push({ tarix:d, emoji:'🌱', ad:'Torpaq + Əmlak Vergisi' });
+      }
+    });
+    return ev.sort((a,b) => a.tarix - b.tarix);
+  }
+
   function buildSidebar() {
     const nav = document.getElementById('sidebar-nav');
     if (!nav) return;
@@ -137,14 +301,12 @@ const App = (() => {
       ${buildGroup('🏙 Yerli Vergilər', yerli)}
       <div class="nav-group">
         <div class="nav-group-label">🔧 Alətlər</div>
-        <div class="nav-item tool-item" id="nav-maas-cedvel">
-          <span class="nav-emoji">👥</span>
-          <span class="nav-label">Maaş Cədvəli</span>
-        </div>
-        <div class="nav-item tool-item" id="nav-teqvim">
-          <span class="nav-emoji">📅</span>
-          <span class="nav-label">Vergi Təqvimi</span>
-        </div>
+        <div class="nav-item tool-item" id="nav-maas-cedvel"><span class="nav-emoji">👥</span><span class="nav-label">Maaş Cədvəli</span></div>
+        <div class="nav-item tool-item" id="nav-amortz"><span class="nav-emoji">📉</span><span class="nav-label">Amortizasiya</span></div>
+        <div class="nav-item tool-item" id="nav-muqayise"><span class="nav-emoji">⚖️</span><span class="nav-label">Rejim Müqayisəsi</span></div>
+        <div class="nav-item tool-item" id="nav-teqvim"><span class="nav-emoji">📅</span><span class="nav-label">Vergi Təqvimi</span></div>
+        <div class="nav-item tool-item" id="nav-tarix"><span class="nav-emoji">🕐</span><span class="nav-label">Hesablama Tarixi</span></div>
+        <div class="nav-item tool-item" id="nav-profil"><span class="nav-emoji">⚙️</span><span class="nav-label">Şirkət Profili</span></div>
       </div>
     `;
 
@@ -152,43 +314,46 @@ const App = (() => {
       el.addEventListener('click', () => selectTax(el.dataset.id));
     });
 
-    document.getElementById('nav-maas-cedvel').addEventListener('click', () => openTool('maas-cedvel'));
-    document.getElementById('nav-teqvim').addEventListener('click', () => openTool('teqvim'));
+    ['maas-cedvel','amortz','muqayise','teqvim','tarix','profil'].forEach(t => {
+      document.getElementById(`nav-${t}`)?.addEventListener('click', () => openTool(t));
+    });
   }
 
   function openTool(tool) {
-    // Bütün screenləri gizlət
     hideAllScreens();
-
-    // Sidebar active
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     document.getElementById(`nav-${tool}`)?.classList.add('active');
     currentId = null;
 
-    if (tool === 'maas-cedvel') {
-      document.getElementById('screen-maas-cedvel').style.display = 'block';
-      const mount = document.getElementById('maas-cedvel-mount');
-      if (!mount.dataset.mounted) {
-        MaasCedvel.mount(mount);
-        mount.dataset.mounted = '1';
-      }
-    } else if (tool === 'teqvim') {
-      document.getElementById('screen-teqvim').style.display = 'block';
-      const mount = document.getElementById('teqvim-mount');
-      if (!mount.dataset.mounted) {
-        VergiTeqvimi.mount(mount);
-        mount.dataset.mounted = '1';
-      }
+    const screenId = `screen-${tool}`;
+    const screen   = document.getElementById(screenId);
+    if (screen) screen.style.display = 'block';
+
+    const mountId = `${tool}-mount`;
+    const mount   = document.getElementById(mountId);
+    if (mount && !mount.dataset.mounted) {
+      mount.dataset.mounted = '1';
+      if (tool === 'maas-cedvel' && typeof MaasCedvel !== 'undefined') MaasCedvel.mount(mount);
+      else if (tool === 'teqvim'    && typeof VergiTeqvimi !== 'undefined') VergiTeqvimi.mount(mount);
+      else if (tool === 'amortz'    && typeof Amortizasiya !== 'undefined') Amortizasiya.mount(mount);
+      else if (tool === 'muqayise'  && typeof Muqayise !== 'undefined') Muqayise.mount(mount);
+      else if (tool === 'tarix'     && typeof Tarix !== 'undefined') Tarix.mount(mount);
+      else if (tool === 'profil'    && typeof Profil !== 'undefined') Profil.mount(mount);
+    } else if (mount && tool === 'tarix') {
+      // Tarix hər açılışda yenilənir
+      if (typeof Tarix !== 'undefined') Tarix.mount(mount);
     }
 
     if (window.innerWidth <= 560) closeSidebar();
   }
 
   function hideAllScreens() {
-    document.getElementById('welcome-screen').style.display = 'none';
-    document.getElementById('tax-detail').style.display = 'none';
-    document.getElementById('screen-maas-cedvel').style.display = 'none';
-    document.getElementById('screen-teqvim').style.display = 'none';
+    ['welcome-screen','tax-detail',
+     'screen-maas-cedvel','screen-teqvim','screen-amortz',
+     'screen-muqayise','screen-tarix','screen-profil'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
   }
 
   function buildGroup(title, vergiler) {
@@ -720,6 +885,25 @@ const App = (() => {
         case 'menfeet':     html = calcMenfeetUI();   break;
       }
       resultEl.innerHTML = html;
+
+      // Tarixə yaz (ilk nəticə elementi varsa, məbləği çıxar)
+      if (html && typeof Tarix !== 'undefined') {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        const netEl = tmp.querySelector('.r-row.net span:last-child, .r-row.total span:last-child');
+        if (netEl) {
+          const amtStr = netEl.textContent.replace(/[^\d.,]/g, '').replace(' ', '');
+          const amt    = parseFloat(amtStr.replace(',', '.')) || null;
+          const LABELS = {
+            gelir:'💼 GV', sv:'🛒 SV', aksiz:'🚗 Aksiz', yol:'🛣 Yol',
+            'emlak-satis':'🏠 Əmlak Satışı', sabit:'✂️ Sabit',
+            torpaq:'🌱 Torpaq', 'emlak-illik':'🏠 Əmlak İllik',
+            edv:'🧾 ƏDV', menfeet:'🏢 Mənfəət',
+          };
+          Tarix.push(id, LABELS[id] || id, amt, null);
+          buildDashboard();
+        }
+      }
     } catch (e) {
       resultEl.innerHTML = `<div class="alert alert-warn">⚠️ Hesablama xətası: ${e.message}</div>`;
     }
@@ -1140,7 +1324,12 @@ const App = (() => {
     return html + `<p class="disclaimer">ℹ️ 2026 Vergi Məcəlləsi.</p>`;
   }
 
-  return { init, getCurrentId: () => currentId };
+  return {
+    init,
+    getCurrentId: () => currentId,
+    selectById:   (id) => selectTax(id),
+    openToolPub:  (t)  => openTool(t),
+  };
 })();
 
 document.addEventListener('DOMContentLoaded', App.init);

@@ -888,11 +888,88 @@ function generateDsmfHesabat({ sirketAd = '', voen = '', ay = 1, il = new Date()
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Amortizasiya Cədvəli — VM m.114
+// ═══════════════════════════════════════════════════════════════════════════
+function generateAmortizasiya({ aktivler = [], cariIl = new Date().getFullYear() }) {
+  const fmt = n => +(+n || 0).toFixed(2);
+  const wb  = XLSX.utils.book_new();
+
+  // ── Sheet 1: Ümumiləşdirilmiş cədvəl ──────────────────────────────────
+  const hdr = ['#','Aktivin adı','Kateqoriya','Dərəcə (%)','İlkin dəyər',
+    `${cariIl-1} qalıq`, `${cariIl} amortizasiya`, `${cariIl} qalıq`,
+    `${cariIl+1} amortizasiya`, `${cariIl+1} qalıq`];
+
+  const rows = [
+    [`Amortizasiya Cədvəli — VM m.114 · ${cariIl}-ci il`],
+    [],
+    hdr,
+  ];
+
+  let totAm = 0, totQaliq = 0;
+
+  aktivler.forEach((akt, idx) => {
+    // hesabla
+    let q = akt.qiymet;
+    for (let i = akt.alIl; i < cariIl - 1; i++) q = Math.max(0, q - q * akt.derece);
+    const q0    = fmt(q);
+    const am1   = fmt(Math.min(q, q * akt.derece));
+    const q1    = fmt(Math.max(0, q - am1));
+    const am2   = fmt(Math.min(q1, q1 * akt.derece));
+    const q2    = fmt(Math.max(0, q1 - am2));
+    totAm    += am1;
+    totQaliq += q1;
+    rows.push([
+      idx+1, akt.ad, akt.katAd,
+      (akt.derece*100).toFixed(0)+'%',
+      fmt(akt.qiymet),
+      q0, am1, q1, am2, q2,
+    ]);
+  });
+
+  rows.push([]);
+  rows.push(['CƏMİ','','','','','', fmt(totAm), fmt(totQaliq),'','']);
+  rows.push([]);
+  rows.push(['Vergi xərci kimi tanınan:', fmt(totAm), `(${cariIl}-ci il Mənfəət Vergisi bazasından çıxılır — VM m.114)`]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:4},{wch:26},{wch:26},{wch:10},{wch:14},
+                  {wch:14},{wch:20},{wch:14},{wch:20},{wch:14}];
+  ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:9} }];
+  XLSX.utils.book_append_sheet(wb, ws, `Amortizasiya ${cariIl}`);
+
+  // ── Sheet 2: Hər aktiv üçün tam cədvəl ───────────────────────────────
+  aktivler.forEach((akt, idx) => {
+    const rows2 = [
+      [`${idx+1}. ${akt.ad} — ${akt.katAd} (${(akt.derece*100).toFixed(0)}%)`],
+      [`İlkin dəyər: ${akt.qiymet} AZN · Alındı: ${akt.alIl}`],
+      [],
+      ['İl', 'Hesablanmış amortizasiya (AZN)', 'Qalıq dəyər (AZN)'],
+    ];
+    let q = akt.qiymet;
+    for (let i = 0; i < 10; i++) {
+      const yr = akt.alIl + i;
+      const am = fmt(Math.min(q, q * akt.derece));
+      q        = fmt(Math.max(0, q - am));
+      rows2.push([yr, am, q]);
+      if (q === 0) break;
+    }
+    const ws2 = XLSX.utils.aoa_to_sheet(rows2);
+    ws2['!cols'] = [{wch:6},{wch:28},{wch:20}];
+    ws2['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:2} },{ s:{r:1,c:0}, e:{r:1,c:2} }];
+    const sheetName = `${idx+1}.${akt.ad.substring(0,15)}`.replace(/[^a-zA-Z0-9 Ѐ-ӿ._-]/g,'');
+    XLSX.utils.book_append_sheet(wb, ws2, sheetName.substring(0,30));
+  });
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
 module.exports = { generateBeyanname, generateBeyannameSV, generateBeyannameTorpaq,
                    generateBeyannameEmlakIllik, generateBeyannameYol,
                    generateBeyannameAksizAvto, generateBeyannameEdv,
                    generateBeyannameMenfeet,
-                   generateMaasCedvel, generateDsmfHesabat };
+                   generateMaasCedvel, generateDsmfHesabat,
+                   generateAmortizasiya };
 
 // ── Sadələşdirilmiş Vergi Bəyannaməsi Excel ───────────────────────────────
 function generateBeyannameSV(data) {
