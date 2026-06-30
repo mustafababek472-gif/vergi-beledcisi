@@ -344,4 +344,378 @@ function generateBeyanname(data) {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
-module.exports = { generateBeyanname };
+// ─────────────────────────────────────────────────────────────────────────────
+// TORPAQ VERGİSİ HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+function generateBeyannameTorpaq(data) {
+  const { voen='', ad='', soyad='', ata='', il=2026, calc={} } = data;
+  const { nov='', erazi='', sahe=0, tarif=0, guzestEmsali=1, bazaVergi=0, illik=0, avqust=0, noyabr=0 } = calc;
+  const NOV_AD={ senaye:'Sənaye/ticarət', yasayis:'Yaşayış məhəlləsi', bag:'Bağ/bağça', kt:'Kənd təsərrüfatı' };
+  const ERAZI_AD={ baki:'Bakı', gence:'Gəncə/Sumqayıt/Abşeron', diger:'Digər şəhər', rayon:'Rayon/kənd' };
+  const wb = XLSX.utils.book_new();
+  const fmt2 = n => (+n||0).toFixed(2);
+  const rows = [
+    ['TORPAQ VERGİSİ HESABATI', '', ''],
+    [`${il}-ci il`, '', `Tarix: ${new Date().toLocaleDateString('az-AZ')}`],
+    [],
+    ['VERGİ ÖDƏYİCİSİ'],
+    ['Ad Soyad Ata', `${ad} ${soyad} ${ata}`.trim()],
+    ['VÖEN', voen],
+    [],
+    ['TORPAQ MƏLUMATı'],
+    ['Torpaq növü', NOV_AD[nov]||nov],
+    ['Ərazisi', ERAZI_AD[erazi]||erazi],
+    ['Sahə (m²)', sahe],
+    ['Vergi tarifi (AZN/m²/il)', tarif],
+    nov==='kt' ? ['KT güzəşt əmsalı', '×0.5 (50% güzəşt)'] : ['Güzəşt', 'Yoxdur'],
+    [],
+    ['VERGİ HESABATı'],
+    ['Baza vergi (sahə × tarif)', fmt2(bazaVergi)],
+    nov==='kt' ? ['KT güzəşti (−50%)', fmt2(bazaVergi - illik)] : null,
+    ['İLLİK TORPAQ VERGİSİ', fmt2(illik)],
+    [],
+    ['ÖDƏMƏ CƏDVƏLİ'],
+    ['I ödəniş — 15 Avqust', fmt2(avqust)],
+    ['II ödəniş — 15 Noyabr', fmt2(noyabr)],
+    [],
+    ['★ Bu sənəd "Vergi Bələdçisi" vasitəsilə hazırlanmışdır. Rəsmi forma: bələdiyyə bürosu', ''],
+  ].filter(Boolean);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 35 }, { wch: 25 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Torpaq Vergisi');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ƏMLAK VERGİSİ (İLLİK) HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+function generateBeyannameEmlakIllik(data) {
+  const { voen='', ad='', soyad='', ata='', il=2026, calc={} } = data;
+  const { nov='menzil', erazi='baki', zona='orta', sahe=0, tarif=0, zonaEms=1, vergiSahe=0,
+          bazaVergi=0, guzest=false, guzest30=0, illik=0, avqust=0, noyabr=0 } = calc;
+  const NOV_AD={ menzil:'Mənzil', bag:'Bağ evi', qaraj:'Qaraj', qeyri:'Qeyri-yaşayış' };
+  const ERAZI_AD={ baki:'Bakı', gence:'Gəncə/Sumqayıt', diger:'Digər şəhər', rayon:'Rayon/kənd' };
+  const ZONA_AD={ etraf:'Ətraf (×0.7)', orta:'Orta (×1.0)', merkez:'Mərkəz (×1.5)' };
+  const wb = XLSX.utils.book_new();
+  const fmt2 = n => (+n||0).toFixed(2);
+  const rows = [
+    ['ƏMLAK VERGİSİ (İLLİK) HESABATI', '', ''],
+    [`${il}-ci il`, '', `Tarix: ${new Date().toLocaleDateString('az-AZ')}`],
+    [],
+    ['VERGİ ÖDƏYİCİSİ'],
+    ['Ad Soyad Ata', `${ad} ${soyad} ${ata}`.trim()],
+    ['VÖEN', voen],
+    [],
+    ['ƏMLAK MƏLUMATı'],
+    ['Əmlak növü', NOV_AD[nov]||nov],
+    ['Ərazisi', ERAZI_AD[erazi]||erazi],
+    erazi==='baki' ? ['Bakı zonası', ZONA_AD[zona]||zona] : null,
+    ['Sahə (m²)', sahe],
+    nov!=='qeyri' ? ['İlk 30 m² vergisiz', '−30 m²'] : null,
+    ['Vergiyə cəlb olunan sahə (m²)', vergiSahe],
+    ['Tarif (AZN/m²/il)', tarif],
+    erazi==='baki' ? ['Zona əmsalı', zonaEms] : null,
+    [],
+    ['VERGİ HESABATı'],
+    ['Baza vergi', fmt2(bazaVergi)],
+    guzest ? ['Pensiyaçı/veteran güzəşti', '−30,00'] : null,
+    ['İLLİK ƏMLAK VERGİSİ', fmt2(illik)],
+    [],
+    ['ÖDƏMƏ CƏDVƏLİ'],
+    ['I ödəniş — 15 Avqust', fmt2(avqust)],
+    ['II ödəniş — 15 Noyabr', fmt2(noyabr)],
+    [],
+    ['★ Bu sənəd "Vergi Bələdçisi" vasitəsilə hazırlanmışdır. Rəsmi forma: bələdiyyə bürosu', ''],
+  ].filter(Boolean);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 35 }, { wch: 25 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Əmlak Vergisi');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// YOL VERGİSİ HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+function generateBeyannameYol(data) {
+  const { voen='', ad='', soyad='', il=2026, calc={} } = data;
+  const { nov='minik', sm3=0, ton=0, oturacaq=0, aylik=0, illik=0, formula='' } = calc;
+  const NOV_AD={ minik:'Minik avtomobil', yuk:'Yük maşını', avtobus:'Avtobus/mikroavtobus' };
+  const wb = XLSX.utils.book_new();
+  const fmt2 = n => (+n||0).toFixed(2);
+  const rows = [
+    ['YOL VERGİSİ HESABATI', '', ''],
+    [`${il}-ci il`, '', `Tarix: ${new Date().toLocaleDateString('az-AZ')}`],
+    [],
+    ['VERGİ ÖDƏYİCİSİ'],
+    ['Ad Soyad', `${ad} ${soyad}`.trim()],
+    ['VÖEN', voen],
+    [],
+    ['NƏQLİYYAT MƏLUMATı'],
+    ['Nəqliyyat növü', NOV_AD[nov]||nov],
+    nov==='minik' ? ['Mühərrik həcmi (sm³)', sm3] : null,
+    nov==='yuk' ? ['Yük tutumu (ton)', ton] : null,
+    nov==='avtobus' ? ['Oturacaq sayı', oturacaq] : null,
+    ['Hesablama', formula],
+    [],
+    ['YOL VERGİSİ'],
+    ['Aylıq vergi (AZN)', fmt2(aylik)],
+    ['İLLİK VERGİ (×12 AY)', fmt2(illik)],
+    [],
+    ['QEYD: 2025-dən yol vergisi yanacaq aksizinə inteqrasiya edilmişdir.'],
+    ['★ Bu sənəd "Vergi Bələdçisi" vasitəsilə hazırlanmışdır.', ''],
+  ].filter(Boolean);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 35 }, { wch: 25 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Yol Vergisi');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AKSİZ — AVTOMOBİL İDXALI HESABATI
+// ─────────────────────────────────────────────────────────────────────────────
+function generateBeyannameAksizAvto(data) {
+  const { voen='', ad='', soyad='', calc={} } = data;
+  const { tamAzad=false, avtoNov='benzin', sm3=0, yas=0, yasIl=0, yasEmsali=1, bazaDerece=0,
+          cif=0, aksiz=0, gomruk=0, edv=0, cemi=0 } = calc;
+  const NOV_AD={ benzin:'Benzin', dizel:'Dizel', hibrid:'Hibrid', elektrik:'Elektrik' };
+  const wb = XLSX.utils.book_new();
+  const fmt2 = n => (+n||0).toFixed(2);
+  const rows = tamAzad ? [
+    ['AKSİZ VERGİSİ HESABATI', ''],
+    [`Tarix: ${new Date().toLocaleDateString('az-AZ')}`, ''],
+    [],
+    ['VERGİ ÖDƏYİCİSİ'],
+    ['Ad Soyad', `${ad} ${soyad}`.trim()],
+    ['VÖEN', voen],
+    [],
+    ['Mühərrik növü', 'Elektrik'],
+    ['NƏTİCƏ', 'Elektrik nəqliyyat vasitəsi aksiz vergisindən TAM AZADDIR (VM m.193)'],
+    ['Aksiz vergisi', '0,00 AZN'],
+    [],
+    ['★ Bu sənəd "Vergi Bələdçisi" vasitəsilə hazırlanmışdır.'],
+  ] : [
+    ['AKSİZ VERGİSİ HESABATI — AVTOMOBIL İDXALI', '', ''],
+    [`Tarix: ${new Date().toLocaleDateString('az-AZ')}`, '', ''],
+    [],
+    ['VERGİ ÖDƏYİCİSİ'],
+    ['Ad Soyad', `${ad} ${soyad}`.trim()],
+    ['VÖEN', voen],
+    [],
+    ['AVTOMOBIL MƏLUMATı'],
+    ['Mühərrik növü', NOV_AD[avtoNov]||avtoNov],
+    ['Mühərrik həcmi (sm³)', sm3],
+    ['İstehsal ili', `${yasIl} (${yas} yaşında)`],
+    ['Baza dərəcəsi', `${(bazaDerece*100)}%`],
+    ['Yaş əmsalı', `×${yasEmsali}${yas>=7?' (köhnə)':''}`],
+    [],
+    ['VERGİ HESABATı'],
+    ['Aksiz vergisi', fmt2(aksiz)],
+    cif>0 ? ['Gömrük rüsumu (CIF × 15%)', fmt2(gomruk)] : null,
+    cif>0 ? ['ƏDV ((CIF+gömrük+aksiz) × 18%)', fmt2(edv)] : null,
+    ['CƏMİ İDXAL VERGİSİ', fmt2(cemi)],
+    [],
+    ['QEYD: Rəsmi bəyannamə: e-customs.gov.az'],
+    ['★ Bu sənəd "Vergi Bələdçisi" vasitəsilə hazırlanmışdır.', ''],
+  ].filter(Boolean);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 40 }, { wch: 25 }, { wch: 15 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Aksiz Hesabatı');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ƏDV — Forma 400
+// ═══════════════════════════════════════════════════════════════════════════
+function generateBeyannameEdv(data) {
+  const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                 'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+  const {
+    voen = '', ad = '',
+    ay = 1, il = new Date().getFullYear(),
+    calc = {}
+  } = data;
+
+  const { s18=0, s0=0, sAzad=0, a18=0, artiq=0,
+          cixis=0, giris=0, xalis=0, odenilesek=0, artiqMeblug=0, umumi=0 } = calc;
+
+  const ayAd = AYLAR[(+ay||1) - 1];
+  const fmt  = n => +(+n || 0).toFixed(2);
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Sheet 1: Forma 400 ────────────────────────────────────────────────────
+  const rows = [
+    [`ƏDV Bəyannaməsi — Forma 400`],
+    [`${ayAd} ${il} · VÖEN: ${voen} · ${ad}`],
+    [],
+    ['Sətir', 'Göstərici', 'Məbləğ (AZN)', 'ƏDV (AZN)'],
+    // Satışlar
+    ['I', 'VERGİYƏ CƏLBEDİLƏN ƏMƏLİYYATLAR', '', ''],
+    ['1.1', '18% dərəcəli satışlar (vergi bazası)', fmt(s18), fmt(cixis)],
+    ['1.2', '0% dərəcəli ixrac satışları',          fmt(s0),   0],
+    ['1.3', 'ƏDV-dən azad edilmiş satışlar',        fmt(sAzad), 0],
+    ['',    'Ümumi dövriyyə',                        fmt(umumi), ''],
+    [],
+    ['II',  'HESABLANMIŞ ƏDV (çıxış)',               '',         fmt(cixis)],
+    [],
+    ['III', 'ƏDV KREDİTİ (giriş)',                  '', ''],
+    ['3.1', 'ƏDV-li alışlar üzrə kredit',            fmt(a18),  fmt(giris)],
+    ['3.2', 'Əvvəlki dövrün artıq ödənişi',          '',        fmt(artiq)],
+    ['',    'Cəmi kredit',                           '',        fmt(fmt(giris) + fmt(artiq))],
+    [],
+    ['IV',  'HESABLAŞMA',                            '', ''],
+    ['4.1', 'Ödəniləcək ƏDV (II − III)',             '',        fmt(odenilesek)],
+    ['4.2', 'Artıq ödəniş (növbəti aya keçirilir)',  '',        fmt(artiqMeblug)],
+    [],
+    ['',    'SON ÖDƏMƏ TARİXİ',                      `${ayAd} ${il} — 20-nə qədər`, ''],
+    [],
+    ['',    'Forma 400 · Azərbaycan Respublikası VM m.168,175', '', ''],
+    ['',    'e-taxes.gov.az',                         '', ''],
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  // Stil — sütun genişliyi
+  ws['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 18 }, { wch: 16 }];
+
+  // Başlıq merge
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Forma 400');
+
+  // ── Sheet 2: Xülasə cədvəl ───────────────────────────────────────────────
+  const sum = [
+    [`ƏDV Xülasəsi — ${ayAd} ${il}`],
+    [],
+    ['Göstərici',            'Məbləğ'],
+    ['Satışlar (18%)',       fmt(s18)],
+    ['Satışlar (0% ixrac)', fmt(s0)],
+    ['Azad satışlar',       fmt(sAzad)],
+    ['Ümumi dövriyyə',      fmt(umumi)],
+    [],
+    ['Çıxış ƏDV',          fmt(cixis)],
+    ['Giriş ƏDV (kredit)', fmt(giris)],
+    ['Əvvəlki artıq',      fmt(artiq)],
+    [],
+    [odenilesek > 0 ? 'ÖDƏNİLƏCƏK ƏDV' : 'ARTIQ ÖDƏNİŞ',
+     odenilesek > 0 ? fmt(odenilesek) : fmt(artiqMeblug)],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(sum);
+  ws2['!cols'] = [{ wch: 28 }, { wch: 16 }];
+  ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Xülasə');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+module.exports = { generateBeyanname, generateBeyannameSV, generateBeyannameTorpaq,
+                   generateBeyannameEmlakIllik, generateBeyannameYol,
+                   generateBeyannameAksizAvto, generateBeyannameEdv };
+
+// ── Sadələşdirilmiş Vergi Bəyannaməsi Excel ───────────────────────────────
+function generateBeyannameSV(data) {
+  const {
+    voen = '', ad = '', soyad = '', ataAdi = '', tel = '',
+    beyNov = 'cari', rub = 1, il = 2025, vergiOrgani = '',
+    fealiyyetNov = 'adi',
+    ay1 = 0, ay2 = 0, ay3 = 0, satishKanar = 0,
+    mikroSahibkar = false, dsmfOdenilmis = 0, naxcivanAzad = false,
+    calc = {}
+  } = data;
+
+  const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+  const rubAylar = AYLAR.slice((rub - 1) * 3, rub * 3);
+
+  const hasilat   = (calc.hasilat   != null) ? calc.hasilat   : (ay1 + ay2 + ay3 + satishKanar);
+  const hesablanmis = (calc.hesablanmis != null) ? calc.hesablanmis : hasilat * 0.02;
+  const naxcivanAzad807 = (calc.naxcivanAzad807 != null) ? calc.naxcivanAzad807 : 0;
+  const dsmfGuzest = (calc.dsmfGuzest != null) ? calc.dsmfGuzest : 0;
+  const odenilmeli = (calc.odenilmeli != null) ? calc.odenilmeli : Math.max(0, hesablanmis - naxcivanAzad807 - dsmfGuzest);
+  const dereceLabel = calc.dereceLabel || '2%';
+  const derece = calc.derece || 0.02;
+
+  const beyNovAz = beyNov === 'cari' ? 'Cari' : 'Dəqiqləşdirilmiş';
+  const fealAz = { adi: 'Adi (VM 220.1)', iase: 'İctimai iaşə', merc: 'Mərc operator', 'merc-satici': 'Mərc satıcısı' }[fealiyyetNov] || fealiyyetNov;
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Sheet 1: Bəyannamə ─────────────────────────────────────────────────
+  const H  = { font: { bold: true }, fill: { fgColor: { rgb: '3B3A5E' } }, alignment: { horizontal: 'left' } };
+  const HW = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '6C63FF' } }, alignment: { horizontal: 'center' } };
+  const LB = { font: { bold: true }, alignment: { horizontal: 'left' } };
+  const NUM = { numFmt: '#,##0.00', alignment: { horizontal: 'right' } };
+  const BOLD_NUM = { font: { bold: true }, numFmt: '#,##0.00', alignment: { horizontal: 'right' } };
+  const INFO = { fill: { fgColor: { rgb: 'F0EDFF' } }, alignment: { horizontal: 'left' } };
+
+  function r(label, value, style, code) {
+    return [
+      code  ? { v: code,  s: { font: { bold: true }, alignment: { horizontal: 'center' } } } : { v: '' },
+      { v: label, s: style || {} },
+      { v: value != null ? value : '', s: (typeof value === 'number') ? (style === LB ? BOLD_NUM : NUM) : INFO }
+    ];
+  }
+
+  const rows = [
+    [{ v: `Sadələşdirilmiş Verginin Bəyannaməsi — ${il}-ci il, ${rub}-ci rüb`, s: { font: { bold: true, size: 14 }, alignment: { horizontal: 'center' } } }],
+    [{ v: '' }],
+    // Bölmə 1
+    [{ v: 'BÖLMƏ 1. VERGİ ÖDƏYİCİSİ HAQQINDA MƏLUMAT', s: HW }],
+    r('VÖEN',          voen),
+    r('Ad, Soyad, Ata adı', `${soyad} ${ad} ${ataAdi}`.trim()),
+    r('Telefon',       tel),
+    r('Vergi orqanı',  vergiOrgani),
+    r('Bəyannamə növü', beyNovAz),
+    r('Vergi dövrü',   `${il}-ci il, ${rub}-ci rüb (${rubAylar.join(' – ')})`),
+    r('Fəaliyyət növü', fealAz),
+    [{ v: '' }],
+    // Bölmə 2
+    [{ v: 'BÖLMƏ 2. VERGİNİN HESABLANMASI — Hissə 1 (VM 220.1)', s: HW }],
+    r(`${rubAylar[0]} — dövriyyə`,    ay1,     {}, '801'),
+    r(`${rubAylar[1]} — dövriyyə`,    ay2,     {}, '802'),
+    r(`${rubAylar[2]} — dövriyyə`,    ay3,     {}, '803'),
+    r('Rüb üzrə ümumi hasılat + satışdankənar gəlirlər', hasilat, LB, '804'),
+    r('Satışdankənar gəlirlər (daxil)',                   satishKanar, {}, '804.1'),
+    r('Verginin dərəcəsi',            dereceLabel, {}, '805'),
+    r('Hesablanmış verginin məbləği', hesablanmis, LB,   '806'),
+    [{ v: '' }],
+    [{ v: 'BÖLMƏ 2. Azaldılmalar (sətir 807)', s: HW }],
+    r('Naxçıvan / Azad ərazidir (50%)',          naxcivanAzad ? naxcivanAzad807 : 'Yoxdur', {}, '807.1'),
+    r('Mikro sahibkar — DSMF güzəşti',           mikroSahibkar ? dsmfGuzest : 'Yoxdur',    {}, '807-2'),
+    [{ v: '' }],
+    [{ v: 'BÖLMƏ 2. Nəticə', s: HW }],
+    r('Ödənilməli verginin məbləği', odenilmeli, LB, '810'),
+    [{ v: '' }],
+    [{ v: 'QEYD: Bu Excel köməkçi məqsəd üçündür. Rəsmi bəyannaməni e-taxes.gov.az üzərindən təqdim edin.', s: { font: { italic: true, color: { rgb: '888888' } } } }],
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: 2 } },
+    { s: { r: 11, c: 0 }, e: { r: 11, c: 2 } },
+    { s: { r: 19, c: 0 }, e: { r: 19, c: 2 } },
+    { s: { r: 23, c: 0 }, e: { r: 23, c: 2 } },
+  ];
+  ws['!cols'] = [{ wch: 7 }, { wch: 50 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'SV Bəyannamə');
+
+  // ── Sheet 2: Rüb üzrə breakdown ──────────────────────────────────────────
+  const breakRows = [
+    [`${il}-ci il, ${rub}-ci rüb — Aylıq dövriyyə breakdown`],
+    ['Ay', 'Dövriyyə (AZN)', `Vergi (${dereceLabel})`],
+    [rubAylar[0], ay1, +(ay1 * derece).toFixed(2)],
+    [rubAylar[1], ay2, +(ay2 * derece).toFixed(2)],
+    [rubAylar[2], ay3, +(ay3 * derece).toFixed(2)],
+    ['Satışdankənar', satishKanar, +(satishKanar * derece).toFixed(2)],
+    ['CƏMİ', hasilat, +hesablanmis.toFixed(2)],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(breakRows);
+  ws2['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 14 }];
+  ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Rüb Breakdown');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}

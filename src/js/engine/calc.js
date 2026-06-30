@@ -315,17 +315,33 @@ function calcSabitMeblег({ feal, zona, oturacaq, ton }) {
     return { vergi, dsmf, its, cumle, illik: cumle * 12 };
 }
 
+function calcEdv({ satislar18 = 0, satislar0 = 0, satislarAzad = 0, alislar18 = 0, artiqOdenis = 0 }) {
+    const cixisEdv   = satislar18 * 0.18;
+    const girisEdv   = alislar18  * 0.18;
+    const xalis      = cixisEdv - girisEdv - artiqOdenis;
+    const odenilesek = Math.max(0,  xalis);
+    const artiq      = Math.max(0, -xalis);
+    const umumDovriyye = satislar18 + satislar0 + satislarAzad;
+
+    return {
+        satislar18, satislar0, satislarAzad, alislar18, artiqOdenis,
+        cixisEdv, girisEdv, xalis, odenilesek, artiq, umumDovriyye
+    };
+}
+
 if (typeof window !== 'undefined') {
     window.VC = {
         calcMaas, calcIcare, calcDividend, calcSv,
         calcAksizAvto, calcAksizYanacaq, calcAksizTutun, calcAksizSpirt,
-        calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег
+        calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег,
+        calcEdv
     };
 }
 if (typeof module !== 'undefined') {
     module.exports = {
         calcMaas, calcIcare, calcDividend, calcSv,
         calcAksizAvto, calcAksizYanacaq, calcAksizTutun, calcAksizSpirt,
-        calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег
+        calcYolVergisi, calcEmlakSatis, calcTorpaq, calcEmlakIllik, calcSabitMeblег,
+        calcEdv
     };
 }

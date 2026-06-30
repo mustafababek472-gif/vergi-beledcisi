@@ -615,40 +615,68 @@ const VERGILER = [
   },
 
   // ─────────────────────────────────────────────────────────────────────────
-  // 8. ƏDV (passiv kart)
+  // 8. ƏDV
   // ─────────────────────────────────────────────────────────────────────────
   {
     id: 'edv',
     ad: 'ƏDV',
     emoji: '🧾',
     nov: 'dovlet',
-    aktiv: false,
+    aktiv: true,
     madde: 'VM m.153–177',
-    qisa: '18% — 200k+ aylıq dövriyyəli şəxslər üçün (FS hədd keçərsə)',
+    qisa: 'Əlavə Dəyər Vergisi — 18% · Çıxış ƏDV − Giriş ƏDV = Ödəniləcək',
 
     izahat: {
-      neDir: 'Əlavə Dəyər Vergisi — 18%. Aylıq dövriyyəsi 200 000 AZN-i keçənlər üçün öhdəlik yaranır (VM m.155). Sadələşdirilmiş vergi ödəyiciləri üçün ƏDV öhdəliyi xüsusi qaydada tənzimlənir. POS terminası olan FS-lərdə hədd dövriyyə × 0.5 ilə test edilir.',
-      kimOdeyir: 'Aylıq vergi tutulan dövriyyəsi 200 000 AZN-i keçən hüquqi şəxslər və fərdi sahibkarlar. Könüllü qeydiyyat da mümkündür (kontragentlərə ƏDV-li faktura verə bilmək üçün).',
-      neZamanTetbiq: 'Hədd keçildikdən sonra 5 iş günü ərzində qeydiyyat. Aylıq bəyannamə (rüblük kiçik ödəyicilər üçün). Ödəniş — ayın 20-nə qədər.',
+      neDir: 'Əlavə Dəyər Vergisi (ƏDV) — malların satışı, işlərin görülməsi və xidmətlərin göstərilməsi zamanı əlavə dəyərə tətbiq edilən dolayı vergidir (VM m.153). Standart dərəcə 18%-dir. Satıcı ƏDV-ni alıcıdan alır, öz alışlarında ödədiyi ƏDV-ni (giriş ƏDV) çıxır, fərqi dövlətə ödəyir.',
+      kimOdeyir: 'Aylıq vergi tutulan dövriyyəsi 200 000 AZN-i keçən hüquqi şəxslər və fərdi sahibkarlar. Könüllü qeydiyyat da mümkündür — kontragentlərə ƏDV-li faktura vermək üçün. ƏDV qeydiyyatlı olmayan satıcıdan alınan mallara giriş ƏDV tətbiq edilmir.',
+      neZamanTetbiq: 'Hədd keçildikdən sonra 5 iş günü ərzində DVX-ə ƏDV ödəyicisi kimi qeydiyyat. Aylıq bəyannamə (Forma 400) — növbəti ayın 20-nə qədər. Ödəniş də eyni tarixdə. Kiçik ödəyicilər üçün rüblük bəyannamə mümkündür.',
       dərəcələr: [
-        { ad: 'Standart ƏDV dərəcəsi', dərəcə: '18%',    sert: 'VM m.168' },
-        { ad: 'İxrac (sıfır dərəcəli)', dərəcə: '0%',    sert: 'VM m.165' },
-        { ad: 'ƏDV-dən azad əməliyyatlar', dərəcə: 'azad', sert: 'VM m.164' },
+        { ad: 'Standart dərəcə',           dərəcə: '18%',  sert: 'VM m.168.1' },
+        { ad: 'İxrac (mal göndərmə)',       dərəcə: '0%',   sert: 'VM m.165.1' },
+        { ad: 'Beynəlxalq nəqliyyat',      dərəcə: '0%',   sert: 'VM m.165.2' },
+        { ad: 'Tibbi xidmətlər',           dərəcə: 'azad', sert: 'VM m.164.1.1' },
+        { ad: 'Təhsil xidmətləri',         dərəcə: 'azad', sert: 'VM m.164.1.2' },
+        { ad: 'Maliyyə xidmətləri',        dərəcə: 'azad', sert: 'VM m.164.1.10' },
+        { ad: 'Torpaq + yaşayış satışı',   dərəcə: 'azad', sert: 'VM m.164.1.22' },
       ],
-      formula: 'ƏDV = vergi bazası × 18%. Ödəniləcək ƏDV = hesablanmış ƏDV − kredit ƏDV (giriş ƏDV). Hədd testi: nağd dövriyyə > 200k AZN → öhdəlik; POS varsa: nağd × 0.5 > 200k AZN → öhdəlik.',
-      nümunələr: [],
+      formula: 'Çıxış ƏDV = 18%-li satışlar × 18%. Giriş ƏDV = ƏDV qeydiyyatlı təchizatçıdan alışlar × 18%. Ödəniləcək ƏDV = Çıxış ƏDV − Giriş ƏDV. Mənfi nəticə → artıq ödəniş (növbəti aya keçirilir və ya geri qaytarılır). İxrac satışları (0%) giriş ƏDV krediti saxlayır — ödəniləcək ƏDV azalır.',
+      nümunələr: [
+        {
+          başlıq: 'Ticarət şirkəti — 100 000 AZN satış, 60 000 AZN alış',
+          izah: 'Çıxış ƏDV = 100 000 × 18% = 18 000 AZN. Giriş ƏDV = 60 000 × 18% = 10 800 AZN. Ödəniləcək = 18 000 − 10 800 = 7 200 AZN. Mühasib hər ay bu fərqi növbəti ayın 20-nə qədər ödəyir.',
+        },
+        {
+          başlıq: 'İxracatçı — 200 000 AZN ixrac, 150 000 AZN alış',
+          izah: 'İxrac 0% dərəcəlidir — Çıxış ƏDV = 0. Giriş ƏDV = 150 000 × 18% = 27 000 AZN. Ödəniləcək = 0 − 27 000 = −27 000 AZN (artıq ödəniş). DVX bu məbləği geri qaytarır və ya növbəti aya keçirir.',
+        },
+        {
+          başlıq: '18% + 0% qarışıq dövriyyə',
+          izah: 'Satışlar: 80 000 AZN (18%) + 40 000 AZN (0% ixrac). Alışlar: 50 000 AZN (18%-li). Çıxış ƏDV = 80 000 × 18% = 14 400. Giriş ƏDV = 50 000 × 18% = 9 000. Ödəniləcək = 14 400 − 9 000 = 5 400 AZN.',
+        },
+      ],
       güzəştlər: [
-        { ad: 'POS terminal əmsalı', məbləğ: null, növ: 'üstəlik', şərt: 'POS terminası olan sadələşdirilmiş vergi ödəyicisinin ƏDV həddi = dövriyyə × 0.5', maddə: 'VM m.218.5' },
+        { ad: 'İxrac — 0% dərəcə', məbləğ: null, növ: 'tam_azad', şərt: 'Malların Azərbaycandan kənara göndərilməsi + gömrük sənədləri', maddə: 'VM m.165.1' },
+        { ad: 'Tibbi + Təhsil', məbləğ: null, növ: 'tam_azad', şərt: 'Lisenziyalı tibbi / təhsil müəssisəsi', maddə: 'VM m.164.1' },
+        { ad: 'Maliyyə əməliyyatları', məbləğ: null, növ: 'tam_azad', şərt: 'Bank, sığorta, qiymətli kağız əməliyyatları', maddə: 'VM m.164.1.10' },
       ],
       tələlər: [
-        '200k hədd keçilməmişsə ƏDV öhdəliyi yaranmır — könüllü qeydiyyat mümkündür.',
-        'Hədd keçdikdə 5 gün ərzində qeydiyyat olmasa cərimə tətbiq edilir.',
-        'ƏDV hesablamasında giriş ƏDV-ni kredit kimi çıxmağı unutmayın — bu vergini azaldır.',
+        'Qeydiyyatsız satıcıdan alış — giriş ƏDV tanınmır! Faktura yoxdursa kredit yoxdur.',
+        'Hədd keçildikdə 5 gün ərzində qeydiyyat. Gecikdilsə — bütün hədd keçildiyi dövr üçün ƏDV + cərimə + faiz.',
+        'Azad əməliyyatlar (tibbi, təhsil) üçün giriş ƏDV proporsional bölünür — hamısı kredit götürülmür.',
+        'ƏDV-li faktura olmadan giriş ƏDV tanınmır — alışda mütləq ƏDV faturası tələb et.',
+        'İxrac üçün gömrük bəyannaməsi + bank gəlişi sənədi lazımdır — olmasa 0% tətbiq edilmir.',
+        'Artıq ödəniş avtomatik geri qaytarılmır — DVX-ə ayrıca müraciət lazımdır (VM m.175).',
       ],
-      faydalıMəlumat: 'ƏDV qeydiyyatı kontragentlər üçün üstünlük yaradır, lakin hesabat mürəkkəbdir. Sadələşdirilmiş vergi ödəyicisi 200k-dan aşağı qalmağa çalışırsa — POS terminal qurmaq əmsalı yarıya endirdiyi üçün ehtiyat marjası artırır.',
+      faydalıMəlumat: 'Mühasib üçün aylıq ən vacib cədvəl: "ƏDV kitabı" — bütün satış və alış fakturalarının siyahısı. Giriş ƏDV-ni tam kredit götürmək üçün hər faktura ƏDV ödəyicisindən gəlməlidir. e-taxes.gov.az-da "ƏDV portalı" vasitəsilə faktura statusunu yoxlamaq mümkündür.',
     },
 
-    options: [],
+    options: [
+      { id: 'edv-satis18',  tip: 'number', label: '18%-li satışlar (vergi daxil olmadan, AZN)', placeholder: '100000', min: 0 },
+      { id: 'edv-satis0',   tip: 'number', label: 'İxrac satışları (0% dərəcəli, AZN)',         placeholder: '0',      min: 0 },
+      { id: 'edv-azad',     tip: 'number', label: 'Vergidən azad satışlar (AZN)',               placeholder: '0',      min: 0 },
+      { id: 'edv-alis18',   tip: 'number', label: 'ƏDV-li alışlar (vergi daxil olmadan, AZN)',  placeholder: '60000',  min: 0 },
+      { id: 'edv-artiq',    tip: 'number', label: 'Əvvəlki dövrün artıq ödənişi (AZN)',         placeholder: '0',      min: 0 },
+    ],
   },
 
   // ─────────────────────────────────────────────────────────────────────────

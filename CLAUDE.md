@@ -51,7 +51,7 @@ vergi3/
 | `torpaq` | Torpaq Vergisi | ✅ | İllik, 2 ödəniş |
 | `emlak-illik` | Əmlak Vergisi (İllik) | ✅ | Mənzil, qaraj, qeyri |
 | `menfeet` | Mənfəət Vergisi | 🔒 | Hüquqi şəxs — gələcəkdə |
-| `edv` | ƏDV | 🔒 | Hüquqi şəxs — gələcəkdə |
+| `edv` | ƏDV | ✅ | Forma 400 wizard, giriş/çıxış, Excel |
 
 ---
 
@@ -95,14 +95,33 @@ DSMF işçi payı — Rejim A:
 - AI RAG modulu (yalnız vergiler.js-ə əsaslanan)
 - .gitignore, CLAUDE.md
 - İlk git commit
+- GV bəyannaməsi wizard (4-step, Excel download) — `/api/beyanname`
+- SV bəyannaməsi wizard (4-step, rüblük, Excel) — `/api/beyanname/sv`
+- Torpaq vergisi hesabat wizard (3-step, Excel) — `/api/beyanname/torpaq`
+- Əmlak vergisi (illik) hesabat wizard (3-step, Excel) — `/api/beyanname/emlak-illik`
+- Yol vergisi hesabat wizard (3-step, Excel) — `/api/beyanname/yol`
+- Aksiz (avtomobil idxalı) hesabat wizard (3-step, Excel) — `/api/beyanname/aksiz-avto`
+- Per-panel izolasiya — hər vergi öz `div.bey-tax-panel[data-tax]` subdiv-ində, keçidlər wizard datanı silmir
+- ƏDV (Forma 400) wizard — 3 addım, çıxış/giriş ƏDV, canlı yekun, Excel — `/api/beyanname/edv`
+- Bug fixes: dividend 5% (VM m.123), iaşə ƏDV xəbərdarlığı, mobil drag sınırları, dynamic year selects
+
+## Beyannamə Wizardları
+
+| Tax ID | Modul | Endpoint |
+|--------|-------|----------|
+| `gelir` | `Beyanname` | `POST /api/beyanname` |
+| `sv` | `BeyannameSV` | `POST /api/beyanname/sv` |
+| `torpaq` | `BeyannameTorpaq` | `POST /api/beyanname/torpaq` |
+| `emlak-illik` | `BeyannameEmlakIllik` | `POST /api/beyanname/emlak-illik` |
+| `yol` | `BeyannameYolVergisi` | `POST /api/beyanname/yol` |
+| `aksiz` | `BeyannameAksizAvto` | `POST /api/beyanname/aksiz-avto` |
+| `edv` | `BeyannameEdv` | `POST /api/beyanname/edv` |
 
 ## Qalan İşlər 🔜
 
-- [ ] Bəyannamə tab-ı — Form 100 wizard (maaş + icarə)
-- [ ] vergiler.js-ə ƏDV bilik bazası əlavə et
-- [ ] vergiler.js-ə Mənfəət Vergisi bilik bazası əlavə et
-- [ ] Maliyyə hesabatı yükləmə (ƏDV + Mənfəət üçün)
+- [ ] Mənfəət Vergisi modulu (vergiler.js + calc.js + beyanname.js + excel.js + server.js)
 - [ ] Mobile sidebar (560px-dən aşağı gizlənir, açmaq üçün düymə yoxdur)
+- [ ] Hüquqi şəxslər bölməsi (TV, ƏV, Aksiz, Mədən vergisi rəsmi bəyannamələri)
 
 ---
 

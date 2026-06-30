@@ -187,6 +187,7 @@ const App = (() => {
         'emlak-illik': () => typeof BeyannameEmlakIllik !== 'undefined' && BeyannameEmlakIllik.init,
         'yol':         () => typeof BeyannameYolVergisi !== 'undefined' && BeyannameYolVergisi.init,
         'aksiz':       () => typeof BeyannameAksizAvto  !== 'undefined' && BeyannameAksizAvto.init,
+        'edv':         () => typeof BeyannameEdv        !== 'undefined' && BeyannameEdv.init,
       };
 
       panel.querySelectorAll('.bey-tax-panel, .bey-no-wizard').forEach(p => p.style.display = 'none');
@@ -645,6 +646,7 @@ const App = (() => {
         case 'sabit':       html = calcSabit();       break;
         case 'torpaq':      html = calcTorpaq();      break;
         case 'emlak-illik': html = calcEmlakIllik();  break;
+        case 'edv':         html = calcEdvUI();       break;
       }
       resultEl.innerHTML = html;
     } catch (e) {
@@ -921,6 +923,49 @@ const App = (() => {
       <div class="r-row"><span>I ödəniş (15 avqust)</span><span>${fmt(r.pay1)}</span></div>
       <div class="r-row"><span>II ödəniş (15 noyabr)</span><span>${fmt(r.pay2)}</span></div>
       </div><p class="disclaimer">ℹ️ 2026 Vergi Məcəlləsi.</p>`;
+  }
+
+  // ── ƏDV ─────────────────────────────────────────────────────────────────
+  function calcEdvUI() {
+    const satislar18  = _v('edv-satis18');
+    const satislar0   = _v('edv-satis0');
+    const satislarAzad = _v('edv-azad');
+    const alislar18   = _v('edv-alis18');
+    const artiqOdenis = _v('edv-artiq');
+
+    if (!satislar18 && !satislar0 && !satislarAzad && !alislar18) {
+      return '<div class="calc-placeholder">💡 Aylıq satış və alış məbləğlərini daxil edin</div>';
+    }
+
+    const r = VC.calcEdv({ satislar18, satislar0, satislarAzad, alislar18, artiqOdenis });
+
+    let html = `<div class="result-box"><h4>📊 ƏDV Hesablaması (Forma 400)</h4>
+      <div class="r-section-label">SATIŞLAR</div>
+      ${satislar18  > 0 ? `<div class="r-row"><span>18%-li satışlar</span><span>${fmt(r.satislar18)}</span></div>` : ''}
+      ${satislar0   > 0 ? `<div class="r-row"><span>0% ixrac satışları</span><span>${fmt(r.satislar0)}</span></div>` : ''}
+      ${satislarAzad > 0 ? `<div class="r-row"><span>Azad satışlar</span><span>${fmt(r.satislarAzad)}</span></div>` : ''}
+      <div class="r-row"><span>Ümumi dövriyyə</span><span>${fmt(r.umumDovriyye)}</span></div>
+      <div class="r-row red"><span>Çıxış ƏDV (18%)</span><span>${fmt(r.cixisEdv)}</span></div>
+      <div class="r-divider"></div>
+      <div class="r-section-label">ALIŞLAR</div>
+      <div class="r-row green"><span>Giriş ƏDV (kredit)</span><span>− ${fmt(r.girisEdv)}</span></div>
+      ${artiqOdenis > 0 ? `<div class="r-row green"><span>Əvvəlki dövr artığı</span><span>− ${fmt(r.artiqOdenis)}</span></div>` : ''}
+      <div class="r-divider"></div>`;
+
+    if (r.odenilesek > 0) {
+      html += `<div class="r-row total"><span>Ödəniləcək ƏDV</span><span>${fmt(r.odenilesek)}</span></div>
+      </div>
+      <div class="alert alert-warn">📅 Forma 400 — növbəti ayın <strong>20-nə qədər</strong> DVX-ə təqdim edin və ödəyin.</div>`;
+    } else if (r.artiq > 0) {
+      html += `<div class="r-row net"><span>Artıq ödəniş (keçirilir)</span><span>${fmt(r.artiq)}</span></div>
+      </div>
+      <div class="alert alert-success">✅ Bu ay ödəmə yoxdur — ${fmt(r.artiq)} gələn aya keçirilir (VM m.175).</div>`;
+    } else {
+      html += `<div class="r-row net"><span>Ödəniləcək ƏDV</span><span>0,00 ₼</span></div>
+      </div>`;
+    }
+
+    return html + `<p class="disclaimer">ℹ️ 2026 Vergi Məcəlləsi · VM m.168 · <a href="https://e-taxes.gov.az">e-taxes.gov.az</a></p>`;
   }
 
   // ── renderMaas ───────────────────────────────────────────────────────────

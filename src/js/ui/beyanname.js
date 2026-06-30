@@ -1109,3 +1109,218 @@ const BeyannameAksizAvto = (() => {
   }
   return{init(container){st={voen:'',ad:'',soyad:'',ata:'',avtoNov:'benzin',sm3:'',yasIl:'',cif:''};step=1;render(container);}};
 })();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BeyannameEdv — ƏDV Forma 400 Wizard
+// ═══════════════════════════════════════════════════════════════════════════
+const BeyannameEdv = (() => {
+  'use strict';
+
+  const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                 'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+
+  let st = {}, step = 1;
+
+  function init(container) {
+    const now = new Date();
+    st = {
+      voen: '', ad: '', vergiOrgani: '',
+      ay: now.getMonth() === 0 ? 12 : now.getMonth(),
+      il: now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(),
+      satislar18: '', satislar0: '', satislarAzad: '',
+      alislar18: '', artiqOdenis: '',
+    };
+    step = 1;
+    render(container);
+  }
+
+  function fmt(n) {
+    if (!n || isNaN(n)) return '0,00 ₼';
+    return (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₼';
+  }
+  function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+  function num(id) { return +val(id) || 0; }
+
+  function calcEDV() {
+    const s18   = +st.satislar18   || 0;
+    const s0    = +st.satislar0    || 0;
+    const sAzad = +st.satislarAzad || 0;
+    const a18   = +st.alislar18    || 0;
+    const artiq = +st.artiqOdenis  || 0;
+    const cixis = s18 * 0.18;
+    const giris = a18 * 0.18;
+    const xalis = cixis - giris - artiq;
+    return {
+      s18, s0, sAzad, a18, artiq,
+      cixis, giris, xalis,
+      odenilesek: Math.max(0,  xalis),
+      artiqMeblug: Math.max(0, -xalis),
+      umumi: s18 + s0 + sAzad,
+    };
+  }
+
+  function prog() {
+    const steps = ['Şirkət', 'Satışlar', 'Alışlar + Yekun'];
+    return `<div class="bey-progress">${steps.map((s, i) => `
+      <div class="bey-step ${i+1===step?'active':''} ${i+1<step?'done':''}">
+        <div class="bey-step-dot">${i+1<step?'✓':i+1}</div>
+        <div class="bey-step-lbl">${s}</div>
+      </div>${i<steps.length-1?'<div class="bey-step-line"></div>':''}`).join('')}
+    </div>`;
+  }
+
+  function renderStep() {
+    if (step === 1) return stepSirket();
+    if (step === 2) return stepSatis();
+    if (step === 3) return stepAlisYekun();
+    return '';
+  }
+
+  function stepSirket() {
+    const ayOptions = AYLAR.map((a, i) =>
+      `<option value="${i+1}" ${st.ay == i+1 ? 'selected' : ''}>${a}</option>`).join('');
+    const ilOptions = [new Date().getFullYear(), new Date().getFullYear()-1].map(y =>
+      `<option value="${y}" ${st.il == y ? 'selected' : ''}>${y}</option>`).join('');
+    return `
+      <h3 class="bey-title">Şirkət məlumatları</h3>
+      <p class="bey-sub">Bu məlumatlar yalnız Excel-ə yazılır, serverə göndərilmir.</p>
+      <div class="bey-grid2">
+        <div class="bey-field">
+          <label>VÖEN</label>
+          <input id="ev-voen" class="bey-input" value="${st.voen}" placeholder="1234567890" maxlength="10">
+        </div>
+        <div class="bey-field">
+          <label>Şirkət / Sahibkar adı</label>
+          <input id="ev-ad" class="bey-input" value="${st.ad}" placeholder="ABC MMC">
+        </div>
+        <div class="bey-field">
+          <label>Hesabat ayı</label>
+          <select id="ev-ay" class="bey-input">${ayOptions}</select>
+        </div>
+        <div class="bey-field">
+          <label>Hesabat ili</label>
+          <select id="ev-il" class="bey-input">${ilOptions}</select>
+        </div>
+      </div>`;
+  }
+
+  function stepSatis() {
+    return `
+      <h3 class="bey-title">Satış əməliyyatları</h3>
+      <p class="bey-sub">Vergidən azad olmayan vergitutma bazasını daxil edin (ƏDV daxil olmadan).</p>
+      <div class="bey-field">
+        <label>18% dərəcəli satışlar (AZN)</label>
+        <input type="number" id="ev-s18" class="bey-input" value="${st.satislar18}" placeholder="0" min="0">
+        <span class="bey-sub">Ölkə daxili satışlar — standart 18% ƏDV</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>0% ixrac satışları (AZN)</label>
+        <input type="number" id="ev-s0" class="bey-input" value="${st.satislar0}" placeholder="0" min="0">
+        <span class="bey-sub">Malların xaricə göndərilməsi — giriş ƏDV krediti saxlanır</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>ƏDV-dən azad satışlar (AZN)</label>
+        <input type="number" id="ev-sazad" class="bey-input" value="${st.satislarAzad}" placeholder="0" min="0">
+        <span class="bey-sub">Tibbi, təhsil, maliyyə xidmətləri — VM m.164</span>
+      </div>`;
+  }
+
+  function stepAlisYekun() {
+    const c = calcEDV();
+    const ayAd = AYLAR[(+st.ay || 1) - 1];
+    return `
+      <h3 class="bey-title">Alışlar və yekun</h3>
+      <div class="bey-field">
+        <label>ƏDV-li alışlar (AZN, vergi daxil olmadan)</label>
+        <input type="number" id="ev-a18" class="bey-input" value="${st.alislar18}" placeholder="0" min="0">
+        <span class="bey-sub">Yalnız ƏDV ödəyicisindən alışlar kredit götürülür</span>
+      </div>
+      <div class="bey-field" style="margin-top:12px">
+        <label>Əvvəlki dövrün artıq ödənişi (AZN)</label>
+        <input type="number" id="ev-artiq" class="bey-input" value="${st.artiqOdenis}" placeholder="0" min="0">
+      </div>
+
+      <div class="edv-yekun" style="margin-top:20px">
+        <div class="edv-yekun-title">📊 ${ayAd} ${st.il} — ƏDV Yekunu</div>
+        <div class="r-row"><span>Ümumi dövriyyə</span><span>${fmt(c.umumi)}</span></div>
+        <div class="r-row red"><span>Çıxış ƏDV (18%)</span><span>${fmt(c.cixis)}</span></div>
+        <div class="r-row green"><span>Giriş ƏDV (kredit)</span><span>− ${fmt(c.giris)}</span></div>
+        ${c.artiq > 0 ? `<div class="r-row green"><span>Əvvəlki dövr artığı</span><span>− ${fmt(c.artiqMeblug)}</span></div>` : ''}
+        <div style="border-top:1px solid var(--glass-border);margin:10px 0"></div>
+        ${c.odenilesek > 0
+          ? `<div class="r-row total"><span>Ödəniləcək ƏDV</span><span>${fmt(c.odenilesek)}</span></div>`
+          : `<div class="r-row net"><span>Artıq ödəniş (gələn aya keçir)</span><span>${fmt(c.artiqMeblug)}</span></div>`
+        }
+      </div>`;
+  }
+
+  function render(container) {
+    container.innerHTML = `
+      <div class="bey-wizard">
+        ${prog()}
+        <div class="bey-body">${renderStep()}</div>
+        <div class="bey-nav">
+          ${step > 1 ? `<button class="bey-btn bey-btn-back" id="bey-back">← Geri</button>` : '<span></span>'}
+          ${step < 3
+            ? `<button class="bey-btn bey-btn-next" id="bey-next">İrəli →</button>`
+            : `<button class="bey-btn bey-btn-dl" id="bey-dl">⬇ Excel Yüklə</button>`}
+        </div>
+      </div>`;
+    container.querySelector('#bey-back')?.addEventListener('click', () => { step--; render(container); });
+    container.querySelector('#bey-next')?.addEventListener('click', () => { if (saveStep()) { step++; render(container); } });
+    container.querySelector('#bey-dl')?.addEventListener('click', e => download(e.currentTarget, container));
+  }
+
+  function saveStep() {
+    if (step === 1) {
+      st.voen = val('ev-voen');
+      st.ad   = val('ev-ad');
+      st.ay   = +val('ev-ay') || 1;
+      st.il   = +val('ev-il') || new Date().getFullYear();
+      if (!st.voen) { alert('VÖEN daxil edin.'); return false; }
+    }
+    if (step === 2) {
+      st.satislar18   = val('ev-s18');
+      st.satislar0    = val('ev-s0');
+      st.satislarAzad = val('ev-sazad');
+      if (!st.satislar18 && !st.satislar0 && !st.satislarAzad) {
+        alert('Ən azı bir satış növü daxil edin.'); return false;
+      }
+    }
+    if (step === 3) {
+      st.alislar18   = val('ev-a18');
+      st.artiqOdenis = val('ev-artiq');
+    }
+    return true;
+  }
+
+  async function download(btn, container) {
+    if (!saveStep()) return;
+    btn.textContent = '⏳ Hazırlanır...';
+    btn.disabled = true;
+    try {
+      const c = calcEDV();
+      const res = await fetch('/api/beyanname/edv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...st, calc: c }),
+      });
+      if (!res.ok) throw new Error('Server xətası');
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url;
+      a.download = `EDV_Forma400_${st.il}_${AYLAR[(+st.ay||1)-1]}_${st.ad||'hesabat'}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      btn.textContent = '✅ Yükləndi!';
+      setTimeout(() => { btn.textContent = '⬇ Excel Yüklə'; btn.disabled = false; }, 2500);
+    } catch (e) {
+      alert('Xəta: ' + e.message);
+      btn.textContent = '⬇ Excel Yüklə';
+      btn.disabled = false;
+    }
+  }
+
+  return { init };
+})();

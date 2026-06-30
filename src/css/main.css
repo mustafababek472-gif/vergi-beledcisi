@@ -524,6 +524,19 @@ select.form-input option { background: var(--bg2); }
 .r-row.net span { font-size: 18px; font-weight: 800; }
 .r-row.net span:last-child { color: var(--success); }
 .r-row.free span:last-child { color: var(--success); font-weight: 700; }
+.r-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--text3);
+  text-transform: uppercase;
+  padding: 10px 0 4px;
+}
+.r-divider {
+  border: none;
+  border-top: 1px solid var(--glass-border);
+  margin: 8px 0;
+}
 
 .isg-block {
   margin-top: 16px;
@@ -889,6 +902,15 @@ input[type="number"] { -moz-appearance: textfield; }
 .bey-info {
   background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.3);
   border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--text2); line-height: 1.7;
+}
+
+.edv-yekun {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 14px; padding: 18px 20px;
+}
+.edv-yekun-title {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  margin-bottom: 14px; letter-spacing: 0.2px;
 }
 
 @media (max-width: 680px) {
