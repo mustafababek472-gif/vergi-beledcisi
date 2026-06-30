@@ -9,7 +9,8 @@ const { buildSystemPrompt } = require('./knowledge');
 const { generateBeyanname, generateBeyannameSV,
         generateBeyannameTorpaq, generateBeyannameEmlakIllik,
         generateBeyannameYol, generateBeyannameAksizAvto,
-        generateBeyannameEdv, generateBeyannameMenfeet } = require('./excel');
+        generateBeyannameEdv, generateBeyannameMenfeet,
+        generateMaasCedvel, generateDsmfHesabat } = require('./excel');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -152,6 +153,29 @@ app.post('/api/beyanname/edv', (req, res) => {
         const il = req.body.il || new Date().getFullYear();
         const ay = +req.body.ay || 1;
         res.setHeader('Content-Disposition', `attachment; filename="EDV_Forma400_${il}_${String(ay).padStart(2,'0')}.xlsx"`);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.send(buffer);
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/maas-cedvel', (req, res) => {
+    try {
+        const buffer = generateMaasCedvel(req.body);
+        const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','Iyun',
+                       'Iyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+        const ayAd = AYLAR[(+req.body.ay || 1) - 1];
+        const il   = req.body.il || new Date().getFullYear();
+        res.setHeader('Content-Disposition', `attachment; filename="MaasCedvel_${il}_${String(+req.body.ay).padStart(2,'0')}.xlsx"`);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.send(buffer);
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/dsmf-hesabat', (req, res) => {
+    try {
+        const buffer = generateDsmfHesabat(req.body);
+        const il = req.body.il || new Date().getFullYear();
+        res.setHeader('Content-Disposition', `attachment; filename="DSMF_Forma3A_${il}_${String(+req.body.ay).padStart(2,'0')}.xlsx"`);
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.send(buffer);
     } catch (err) { res.status(500).json({ error: err.message }); }

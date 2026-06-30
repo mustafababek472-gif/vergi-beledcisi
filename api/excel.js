@@ -695,10 +695,204 @@ function generateBeyannameMenfeet(data) {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Maaş Cədvəli — çoxlu işçi aylıq hesab-cədvəli
+// ═══════════════════════════════════════════════════════════════════════════
+function generateMaasCedvel({ sirketAd = '', ay = 1, il = new Date().getFullYear(), isciler = [] }) {
+  const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                 'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+  const ayAd  = AYLAR[ay - 1];
+  const fmt   = n => +(+n || 0).toFixed(2);
+  const wb    = XLSX.utils.book_new();
+
+  // ── Sheet 1: Maaş Hesab-Cədvəli ─────────────────────────────────────────
+  const headers = [
+    '#', 'Ad', 'Soyad', 'Vəzifə', 'Rejim',
+    'Brüt (AZN)',
+    'Gəlir Vergisi', 'DSMF (işçi)', 'İşsizlik', 'İTS (işçi)',
+    'Cəmi Tutulma', 'NET Maaş',
+    'DSMF (İSG)', 'İşsizlik (İSG)', 'İTS (İSG)', 'İSG Cəmi',
+    'Ümumi Şirkət Xərci'
+  ];
+
+  const rows = [
+    [`MAAŞ HESAB-CƏDVƏLİ — ${ayAd} ${il}`],
+    [sirketAd],
+    [],
+    headers,
+  ];
+
+  let totals = {};
+  const totKeys = ['brut','gv','dsmf','issizlik','its','cumle','net','isgDsmf','isgIssizlik','isgIts','isgCumle','totalXerc'];
+  totKeys.forEach(k => totals[k] = 0);
+
+  isciler.forEach(({ isci, r }, idx) => {
+    rows.push([
+      idx + 1,
+      isci.ad, isci.soyad, isci.vezife || '', isci.rejim,
+      fmt(r.brut),
+      fmt(r.gv), fmt(r.dsmf), fmt(r.issizlik), fmt(r.its),
+      fmt(r.cumle), fmt(r.net),
+      fmt(r.isgDsmf), fmt(r.isgIssizlik), fmt(r.isgIts), fmt(r.isgCumle),
+      fmt(r.totalXerc),
+    ]);
+    totKeys.forEach(k => totals[k] += r[k] || 0);
+  });
+
+  rows.push([]);
+  rows.push([
+    'CƏMİ', '', '', '', '',
+    fmt(totals.brut),
+    fmt(totals.gv), fmt(totals.dsmf), fmt(totals.issizlik), fmt(totals.its),
+    fmt(totals.cumle), fmt(totals.net),
+    fmt(totals.isgDsmf), fmt(totals.isgIssizlik), fmt(totals.isgIts), fmt(totals.isgCumle),
+    fmt(totals.totalXerc),
+  ]);
+
+  rows.push([]);
+  rows.push(['Büdcəyə köçürüləcək cəmi:',
+    fmt(totals.gv + totals.dsmf + totals.issizlik + totals.its +
+        totals.isgDsmf + totals.isgIssizlik + totals.isgIts)]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    {wch:4},{wch:12},{wch:14},{wch:16},{wch:8},
+    {wch:12},{wch:13},{wch:14},{wch:12},{wch:10},
+    {wch:14},{wch:14},
+    {wch:13},{wch:14},{wch:12},{wch:12},
+    {wch:16}
+  ];
+  ws['!merges'] = [
+    { s:{r:0,c:0}, e:{r:0,c:16} },
+    { s:{r:1,c:0}, e:{r:1,c:16} },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Maaş Cədvəli');
+
+  // ── Sheet 2: Xülasə ───────────────────────────────────────────────────────
+  const sumRows = [
+    [`Maaş Xülasəsi — ${ayAd} ${il}`],
+    [],
+    ['Göstərici', 'Məbləğ (AZN)'],
+    ['İşçi sayı', isciler.length],
+    ['Ümumi brüt fond', fmt(totals.brut)],
+    ['Cəmi net ödənişlər (işçilərə)', fmt(totals.net)],
+    [],
+    ['İŞÇİLƏRDƏN TUTULMA', ''],
+    ['Gəlir vergisi (GV)', fmt(totals.gv)],
+    ['DSMF işçi payı', fmt(totals.dsmf)],
+    ['İşsizlik sığortası (işçi)', fmt(totals.issizlik)],
+    ['İTS (işçi)', fmt(totals.its)],
+    ['Cəmi tutulma', fmt(totals.cumle)],
+    [],
+    ['İŞƏGÖTÜRƏN YÜK', ''],
+    ['DSMF işəgötürən payı', fmt(totals.isgDsmf)],
+    ['İşsizlik sığortası (ISG)', fmt(totals.isgIssizlik)],
+    ['İTS (ISG)', fmt(totals.isgIts)],
+    ['Cəmi ISG yükü', fmt(totals.isgCumle)],
+    [],
+    ['BÜDCƏyƏ KÖÇÜRÜLƏCƏK (işçi+ISG)', fmt(totals.gv+totals.dsmf+totals.issizlik+totals.its+totals.isgDsmf+totals.isgIssizlik+totals.isgIts)],
+    ['ŞİRKƏTİN ÜMUMİ İŞÇİ XƏRCİ', fmt(totals.totalXerc)],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(sumRows);
+  ws2['!cols'] = [{wch:40},{wch:18}];
+  ws2['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:1} }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Xülasə');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DSMF Hesabatı — Forma 3-A (aylıq sosial sığorta)
+// ═══════════════════════════════════════════════════════════════════════════
+function generateDsmfHesabat({ sirketAd = '', voen = '', ay = 1, il = new Date().getFullYear(), isciler = [] }) {
+  const AYLAR = ['Yanvar','Fevral','Mart','Aprel','May','İyun',
+                 'İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+  const ayAd = AYLAR[ay - 1];
+  const fmt  = n => +(+n || 0).toFixed(2);
+  const wb   = XLSX.utils.book_new();
+
+  // ── Sheet 1: Forma 3-A ───────────────────────────────────────────────────
+  const headers = [
+    '#', 'İşçinin adı, soyadı, ata adı', 'Vəzifə',
+    'Hesabat ayındakı iş günü sayı',
+    'Hesablanan əmək haqqı (AZN)',
+    'DSMF işçi payı (AZN)',
+    'DSMF işəgötürən payı (AZN)',
+    'Cəmi DSMF (AZN)',
+    'İşsizlik (işçi) (AZN)',
+    'İşsizlik (ISG) (AZN)',
+    'İTS cəmi (AZN)',
+  ];
+
+  const rows = [
+    ['DSMF HESABATI — FORMA 3-A'],
+    [`${ayAd} ${il} · VÖEN: ${voen} · ${sirketAd}`],
+    [],
+    headers,
+  ];
+
+  let totBrut = 0, totDsmfI = 0, totDsmfISG = 0, totIssI = 0, totIssISG = 0, totIts = 0;
+
+  isciler.forEach(({ isci, r }, idx) => {
+    const dsmfCemi = fmt(r.dsmf + r.isgDsmf);
+    rows.push([
+      idx + 1,
+      `${isci.soyad} ${isci.ad}`,
+      isci.vezife || '',
+      22,
+      fmt(r.brut),
+      fmt(r.dsmf),
+      fmt(r.isgDsmf),
+      dsmfCemi,
+      fmt(r.issizlik),
+      fmt(r.isgIssizlik),
+      fmt(r.its + r.isgIts),
+    ]);
+    totBrut   += r.brut;
+    totDsmfI  += r.dsmf;
+    totDsmfISG+= r.isgDsmf;
+    totIssI   += r.issizlik;
+    totIssISG += r.isgIssizlik;
+    totIts    += r.its + r.isgIts;
+  });
+
+  rows.push([]);
+  rows.push([
+    'CƏMİ', '', '', '',
+    fmt(totBrut),
+    fmt(totDsmfI),
+    fmt(totDsmfISG),
+    fmt(totDsmfI + totDsmfISG),
+    fmt(totIssI),
+    fmt(totIssISG),
+    fmt(totIts),
+  ]);
+
+  rows.push([]);
+  rows.push(['Ödəmə son tarixi:', `${ayAd} ${il} ayının 20-si`]);
+  rows.push(['DSMF hesabı:', 'DSMF-in müvafiq hesabına köçürmə']);
+  rows.push(['Forma 3-A · Sosial Sığorta Qanunu m.18', '']);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    {wch:4},{wch:26},{wch:16},{wch:16},
+    {wch:18},{wch:16},{wch:20},{wch:16},
+    {wch:18},{wch:18},{wch:14},
+  ];
+  ws['!merges'] = [
+    { s:{r:0,c:0}, e:{r:0,c:10} },
+    { s:{r:1,c:0}, e:{r:1,c:10} },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Forma 3-A');
+
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+}
+
 module.exports = { generateBeyanname, generateBeyannameSV, generateBeyannameTorpaq,
                    generateBeyannameEmlakIllik, generateBeyannameYol,
                    generateBeyannameAksizAvto, generateBeyannameEdv,
-                   generateBeyannameMenfeet };
+                   generateBeyannameMenfeet,
+                   generateMaasCedvel, generateDsmfHesabat };
 
 // ── Sadələşdirilmiş Vergi Bəyannaməsi Excel ───────────────────────────────
 function generateBeyannameSV(data) {

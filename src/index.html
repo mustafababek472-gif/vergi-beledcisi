@@ -42,7 +42,7 @@
     <!-- ── Main content ───────────────────────── -->
     <main class="main-content" id="main-content">
 
-      <!-- Welcome screen (heç bir vergi seçilməyibsə) -->
+      <!-- Welcome screen -->
       <div class="welcome-screen" id="welcome-screen">
         <div class="welcome-hero">
           <div class="welcome-emoji">⚖️</div>
@@ -50,20 +50,38 @@
           <p>2026-cı il vergi qanunvericiliyinə əsaslanan tam məlumat və hesablama platforması</p>
           <div class="welcome-stats">
             <div class="stat"><span class="stat-num">10</span><span class="stat-lbl">Vergi növü</span></div>
-            <div class="stat"><span class="stat-num">8+2</span><span class="stat-lbl">Dövlət + Yerli</span></div>
+            <div class="stat"><span class="stat-num">8+</span><span class="stat-lbl">Forma / Bəyannamə</span></div>
             <div class="stat"><span class="stat-num">2026</span><span class="stat-lbl">Ən son qanun</span></div>
           </div>
           <p class="welcome-hint">Sol menyudan vergi növünü seçin →</p>
         </div>
       </div>
 
+      <!-- Maaş Cədvəli screen -->
+      <div class="tool-screen" id="screen-maas-cedvel" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-maas">← Geri</button>
+          <h2>👥 Maaş Cədvəli</h2>
+          <button class="tool-print-btn" onclick="window.print()" title="Çap et">🖨 Çap</button>
+        </div>
+        <div id="maas-cedvel-mount"></div>
+      </div>
+
+      <!-- Vergi Təqvimi screen -->
+      <div class="tool-screen" id="screen-teqvim" style="display:none">
+        <div class="tool-screen-header">
+          <button class="tool-back-btn" id="btn-back-teqvim">← Geri</button>
+          <h2>📅 Vergi Təqvimi 2026</h2>
+          <button class="tool-print-btn" onclick="window.print()" title="Çap et">🖨 Çap</button>
+        </div>
+        <div id="teqvim-mount"></div>
+      </div>
+
       <!-- Tax detail view -->
       <div class="tax-detail" id="tax-detail" style="display:none">
 
         <!-- Header -->
-        <div class="tax-header" id="tax-header">
-          <!-- app.js doldurur -->
-        </div>
+        <div class="tax-header" id="tax-header"></div>
 
         <!-- Tabs -->
         <div class="tabs-bar">
@@ -79,6 +97,11 @@
         <div class="tab-panel" id="tab-beyanname"></div>
         <div class="tab-panel" id="tab-testler"></div>
 
+        <!-- Print button (bəyannamə tab-da görünür) -->
+        <button class="bey-print-btn" id="bey-print-btn" onclick="window.print()" style="display:none">
+          🖨 Çap et
+        </button>
+
       </div>
 
     </main>
@@ -88,6 +111,8 @@
   <script src="js/engine/calc.js"></script>
   <script src="js/ui/beyanname.js"></script>
   <script src="js/ui/testler.js"></script>
+  <script src="js/ui/maas-cedvel.js"></script>
+  <script src="js/ui/vergi-teqvimi.js"></script>
   <script src="js/ui/app.js"></script>
   <script src="js/ai/chat.js"></script>
 </body>

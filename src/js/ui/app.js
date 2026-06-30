@@ -37,12 +37,32 @@ const App = (() => {
       if (h && VD.vergiler.find(v => v.id === h)) {
         selectTax(h);
       } else if (!h) {
+        hideAllScreens();
         document.getElementById('welcome-screen').style.display = '';
-        document.getElementById('tax-detail').style.display = 'none';
         currentId = null;
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       }
     });
+
+    // Tool screen back buttons
+    document.getElementById('btn-back-maas')?.addEventListener('click', goHome);
+    document.getElementById('btn-back-teqvim')?.addEventListener('click', goHome);
+
+    // Beyannamə tab-da print düyməsi
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const printBtn = document.getElementById('bey-print-btn');
+        if (printBtn) printBtn.style.display = btn.dataset.tab === 'beyanname' ? 'flex' : 'none';
+      });
+    });
+  }
+
+  function goHome() {
+    hideAllScreens();
+    document.getElementById('welcome-screen').style.display = '';
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    currentId = null;
+    location.hash = '';
   }
 
   // ── Mobile sidebar toggle ─────────────────────────────────────────────────
@@ -115,11 +135,60 @@ const App = (() => {
     nav.innerHTML = `
       ${buildGroup('🏛 Dövlət Vergiləri', dovlet)}
       ${buildGroup('🏙 Yerli Vergilər', yerli)}
+      <div class="nav-group">
+        <div class="nav-group-label">🔧 Alətlər</div>
+        <div class="nav-item tool-item" id="nav-maas-cedvel">
+          <span class="nav-emoji">👥</span>
+          <span class="nav-label">Maaş Cədvəli</span>
+        </div>
+        <div class="nav-item tool-item" id="nav-teqvim">
+          <span class="nav-emoji">📅</span>
+          <span class="nav-label">Vergi Təqvimi</span>
+        </div>
+      </div>
     `;
 
-    nav.querySelectorAll('.nav-item:not(.solgun)').forEach(el => {
+    nav.querySelectorAll('.nav-item:not(.solgun):not(.tool-item)').forEach(el => {
       el.addEventListener('click', () => selectTax(el.dataset.id));
     });
+
+    document.getElementById('nav-maas-cedvel').addEventListener('click', () => openTool('maas-cedvel'));
+    document.getElementById('nav-teqvim').addEventListener('click', () => openTool('teqvim'));
+  }
+
+  function openTool(tool) {
+    // Bütün screenləri gizlət
+    hideAllScreens();
+
+    // Sidebar active
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    document.getElementById(`nav-${tool}`)?.classList.add('active');
+    currentId = null;
+
+    if (tool === 'maas-cedvel') {
+      document.getElementById('screen-maas-cedvel').style.display = 'block';
+      const mount = document.getElementById('maas-cedvel-mount');
+      if (!mount.dataset.mounted) {
+        MaasCedvel.mount(mount);
+        mount.dataset.mounted = '1';
+      }
+    } else if (tool === 'teqvim') {
+      document.getElementById('screen-teqvim').style.display = 'block';
+      const mount = document.getElementById('teqvim-mount');
+      if (!mount.dataset.mounted) {
+        VergiTeqvimi.mount(mount);
+        mount.dataset.mounted = '1';
+      }
+    }
+
+    if (window.innerWidth <= 560) closeSidebar();
+  }
+
+  function hideAllScreens() {
+    document.getElementById('welcome-screen').style.display = 'none';
+    document.getElementById('tax-detail').style.display = 'none';
+    document.getElementById('screen-maas-cedvel').style.display = 'none';
+    document.getElementById('screen-teqvim').style.display = 'none';
   }
 
   function buildGroup(title, vergiler) {
@@ -151,8 +220,8 @@ const App = (() => {
       el.classList.toggle('active', el.dataset.id === id);
     });
 
-    // Show detail, hide welcome
-    document.getElementById('welcome-screen').style.display = 'none';
+    // Show detail, hide all other screens
+    hideAllScreens();
     document.getElementById('tax-detail').style.display = 'block';
 
     // Header
